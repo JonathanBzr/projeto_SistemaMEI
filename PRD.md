@@ -69,46 +69,51 @@ Funcionalidades que agregam valor, mas não são bloqueantes para o funcionament
 
 ## 5. Modelagem do Sistema (UML)
 
+## 5. Modelagem do Sistema (UML)
+
 ### 5.1. Diagrama de Casos de Uso (MVP)
 
 ```mermaid
 flowchart LR
     %% Atores
-    MEI([👤 MEI / Dono])
-    VEND([👤 Vendedor])
+    MEI(["👤 MEI / Dono"])
+    VEND(["👤 Vendedor"])
 
     %% Casos de Uso
-    UC_Login((Fazer Login no Sistema))
-    UC_Itens((Gerenciar Itens/Estoque))
-    UC_Clientes((Gerenciar Clientes))
-    UC_Venda((Registrar Venda / PDV))
-    UC_Recibo((Emitir Recibo de Venda))
-    UC_Fluxo((Visualizar Fluxo de Caixa))
-    UC_Consulta((Consultar Saldo de Estoque))
+    UC_Login("Fazer Login no Sistema")
+    UC_Itens("Gerenciar Itens/Estoque")
+    UC_Clientes("Gerenciar Clientes")
+    UC_Venda("Registrar Venda / PDV")
+    UC_Recibo("Emitir Recibo de Venda")
+    UC_Fluxo("Visualizar Fluxo de Caixa")
+    UC_Consulta("Consultar Saldo de Estoque")
 
     %% Relacionamentos do Vendedor (Restrito)
-    VEND ---> UC_Login
-    VEND ---> UC_Clientes
-    VEND ---> UC_Consulta
-    VEND ---> UC_Venda
-    VEND ---> UC_Recibo
+    VEND --> UC_Login
+    VEND --> UC_Clientes
+    VEND --> UC_Consulta
+    VEND --> UC_Venda
+    VEND --> UC_Recibo
 
     %% Relacionamentos do MEI (Full Access)
-    MEI ---> UC_Login
-    MEI ---> UC_Itens
-    MEI ---> UC_Clientes
-    MEI ---> UC_Consulta
-    MEI ---> UC_Venda
-    MEI ---> UC_Recibo
-    MEI ---> UC_Fluxo
+    MEI --> UC_Login
+    MEI --> UC_Itens
+    MEI --> UC_Clientes
+    MEI --> UC_Consulta
+    MEI --> UC_Venda
+    MEI --> UC_Recibo
+    MEI --> UC_Fluxo
+```
 
-    classDiagram
+### 5.2. Diagrama de Classes (Camada de Domínio)
+
+classDiagram
     class Usuario {
         +Long id
         +String nome
         +String email
         +String senhaHash
-        +Role perfil
+        +String perfil
         +login()
     }
 
@@ -123,16 +128,16 @@ flowchart LR
         +Long id
         +String nome
         +String sku
-        +BigDecimal precoVenda
-        +BigDecimal custo
+        +Double precoVenda
+        +Double custo
         +Integer qtdEstoque
         +atualizarEstoque(Integer qtd)
     }
 
     class Venda {
         +Long id
-        +LocalDateTime dataHora
-        +BigDecimal valorTotal
+        +String dataHora
+        +Double valorTotal
         +String status
         +calcularTotal()
         +gerarRecibo()
@@ -141,12 +146,12 @@ flowchart LR
     class ItemVenda {
         +Long id
         +Integer quantidade
-        +BigDecimal precoUnitario
-        +BigDecimal subTotal
+        +Double precoUnitario
+        +Double subTotal
     }
 
     %% Relacionamentos
-    Usuario "1" -- "0..*" Venda : registra >
-    Cliente "1" -- "0..*" Venda : realiza >
-    Venda "1" *-- "1..*" ItemVenda : possui >
-    ItemVenda "0..*" -- "1" Item : referente a >
+    Usuario "1" -- "*" Venda : registra >
+    Cliente "1" -- "*" Venda : realiza >
+    Venda "1" *-- "*" ItemVenda : possui >
+    ItemVenda "*" -- "1" Item : referente a >
