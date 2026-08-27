@@ -67,7 +67,6 @@ Funcionalidades que agregam valor, mas não são bloqueantes para o funcionament
 
 ---
 
-## 5. Modelagem do Sistema (UML)
 
 ## 5. Modelagem do Sistema (UML)
 
