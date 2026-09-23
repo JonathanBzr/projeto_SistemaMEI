@@ -1,11 +1,15 @@
 package br.edu.ifrn.demo01.controller;
 
-import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.dto.VendaRequestDTO;
+import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.service.VendaService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/vendas")
@@ -15,23 +19,18 @@ public class VendaController {
     private VendaService vendaService;
 
     @PostMapping
-    public ResponseEntity<?> registrar(@RequestBody Venda venda) {
-        try {
-            Venda novaVenda = vendaService.registrarVenda(venda);
-            return ResponseEntity.status(HttpStatus.CREATED).body(novaVenda);
-        } catch (RuntimeException e) {
-            // Retorna 400 Bad Request em caso de falta de estoque, erro de validação, etc.
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<VendaResponseDTO> registrarVenda(@Valid @RequestBody VendaRequestDTO dto) {
+        VendaResponseDTO venda = vendaService.registrarVenda(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(venda);
     }
 
-    @PostMapping("/{id}/cancelar")
-    public ResponseEntity<?> cancelar(@PathVariable Long id) {
-        try {
-            Venda vendaCancelada = vendaService.cancelarVenda(id);
-            return ResponseEntity.ok(vendaCancelada);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    @GetMapping
+    public ResponseEntity<List<VendaResponseDTO>> listarTodas() {
+        return ResponseEntity.ok(vendaService.listarTodas());
+    }
+
+    @PutMapping("/{id}/cancelar")
+    public ResponseEntity<VendaResponseDTO> cancelarVenda(@PathVariable Long id) {
+        return ResponseEntity.ok(vendaService.cancelarVenda(id));
     }
 }

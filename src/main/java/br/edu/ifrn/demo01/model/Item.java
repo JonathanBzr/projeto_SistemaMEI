@@ -1,27 +1,32 @@
 package br.edu.ifrn.demo01.model;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 
+@Entity
+@Table(name = "tb_item")
 @Data
 @NoArgsConstructor
-@Entity
+@AllArgsConstructor
 public class Item {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String nome;
     private String sku;
-    private Double precoVenda;
-    private Double custo;
+    private BigDecimal precoVenda; // Alterado de Double para BigDecimal
+    private BigDecimal custo;      // Alterado de Double para BigDecimal
     private Integer qtdEstoque;
-    private Boolean ativo = true; // Para Soft Delete
 
-    // Bloqueio Otimista: Previne venda simultânea do mesmo item se não houver estoque
+    private Boolean ativo = true;  // Mantido: Soft Delete
+
     @Version
-    private Integer version;
+    private Integer version;       // Mantido: Bloqueio Otimista
 
     public void abaterEstoque(Integer quantidade) {
         if (this.qtdEstoque < quantidade) {

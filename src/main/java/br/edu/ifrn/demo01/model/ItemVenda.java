@@ -3,11 +3,16 @@ package br.edu.ifrn.demo01.model;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.math.BigDecimal;
 
+@Entity
+@Table(name = "tb_item_venda")
 @Data
 @NoArgsConstructor
-@Entity
+@AllArgsConstructor
 public class ItemVenda {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -21,7 +26,7 @@ public class ItemVenda {
     private Item item;
 
     private Integer quantidade;
-    private Double precoVendido;
-    private Double custoNoMomentoDaVenda;
-    private Double subTotal;
+    private BigDecimal precoVendido;
+    private BigDecimal custoNoMomentoDaVenda;
+    private BigDecimal subTotal;
 }

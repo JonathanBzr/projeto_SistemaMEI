@@ -1,5 +1,9 @@
 package br.edu.ifrn.demo01.service;
 
+import br.edu.ifrn.demo01.dto.ItemVendaRequestDTO;
+import br.edu.ifrn.demo01.dto.VendaRequestDTO;
+import br.edu.ifrn.demo01.dto.VendaResponseDTO;
+import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
 import br.edu.ifrn.demo01.model.Venda;
@@ -8,6 +12,9 @@ import br.edu.ifrn.demo01.repository.VendaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class VendaService {
@@ -19,41 +26,52 @@ public class VendaService {
     private ItemRepository itemRepository;
 
     @Transactional
-    public Venda registrarVenda(Venda venda) {
-        double valorTotal = 0.0;
+    public VendaResponseDTO registrarVenda(VendaRequestDTO dto) {
+        Venda venda = new Venda();
+        BigDecimal valorTotal = BigDecimal.ZERO;
 
-        for (ItemVenda iv : venda.getItens()) {
-            // Busca o item no banco
-            Item item = itemRepository.findById(iv.getItem().getId())
-                    .orElseThrow(() -> new RuntimeException("Item não encontrado"));
+        for (ItemVendaRequestDTO itemDto : dto.itens()) {
+            Item item = itemRepository.findById(itemDto.itemId())
+                    .orElseThrow(() -> new RegraNegocioException("Item com ID " + itemDto.itemId() + " não encontrado"));
 
-            // Abate do estoque (valida se tem saldo)
-            item.abaterEstoque(iv.getQuantidade());
+            // Validação do estoque antes de tentar abater
+            if (item.getQtdEstoque() < itemDto.quantidade()) {
+                throw new RegraNegocioException("Estoque insuficiente para o item '" + item.getNome() + "'. Disponível: " + item.getQtdEstoque());
+            }
+
+            item.abaterEstoque(itemDto.quantidade());
             itemRepository.save(item);
 
-            // Preenche histórico financeiro da venda
+            ItemVenda iv = new ItemVenda();
+            iv.setItem(item);
+            iv.setQuantidade(itemDto.quantidade());
             iv.setPrecoVendido(item.getPrecoVenda());
             iv.setCustoNoMomentoDaVenda(item.getCusto());
-            iv.setSubTotal(item.getPrecoVenda() * iv.getQuantidade());
+
+            BigDecimal subTotal = item.getPrecoVenda().multiply(BigDecimal.valueOf(itemDto.quantidade()));
+            iv.setSubTotal(subTotal);
             iv.setVenda(venda);
 
-            valorTotal += iv.getSubTotal();
+            venda.getItens().add(iv);
+            valorTotal = valorTotal.add(subTotal);
         }
 
         venda.setValorTotal(valorTotal);
-        return vendaRepository.save(venda);
+        venda.setStatus("REALIZADA");
+
+        Venda vendaSalva = vendaRepository.save(venda);
+        return new VendaResponseDTO(vendaSalva);
     }
 
     @Transactional
-    public Venda cancelarVenda(Long id) {
+    public VendaResponseDTO cancelarVenda(Long id) {
         Venda venda = vendaRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Venda não encontrada"));
+                .orElseThrow(() -> new RegraNegocioException("Venda não encontrada com ID: " + id));
 
         if ("CANCELADA".equals(venda.getStatus())) {
-            throw new RuntimeException("Venda já está cancelada");
+            throw new RegraNegocioException("Venda já está cancelada");
         }
 
-        // Devolve o estoque
         for (ItemVenda iv : venda.getItens()) {
             Item item = iv.getItem();
             item.devolverEstoque(iv.getQuantidade());
@@ -61,6 +79,14 @@ public class VendaService {
         }
 
         venda.setStatus("CANCELADA");
-        return vendaRepository.save(venda);
+        Venda vendaSalva = vendaRepository.save(venda);
+        return new VendaResponseDTO(vendaSalva);
+    }
+
+    public List<VendaResponseDTO> listarTodas() {
+        return vendaRepository.findAll()
+                .stream()
+                .map(VendaResponseDTO::new)
+                .toList();
     }
 }

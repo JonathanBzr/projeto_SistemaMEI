@@ -1,7 +1,10 @@
 package br.edu.ifrn.demo01.controller;
 
+import br.edu.ifrn.demo01.dto.ItemRequestDTO;
+import br.edu.ifrn.demo01.dto.ItemResponseDTO;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.repository.ItemRepository;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,16 +19,25 @@ public class ItemController {
     @Autowired
     private ItemRepository itemRepository;
 
-    // Rota para cadastrar um novo produto
     @PostMapping
-    public ResponseEntity<Item> cadastrar(@RequestBody Item item) {
-        Item novoItem = itemRepository.save(item);
-        return ResponseEntity.status(HttpStatus.CREATED).body(novoItem);
+    public ResponseEntity<ItemResponseDTO> cadastrar(@Valid @RequestBody ItemRequestDTO dto) {
+        Item item = new Item();
+        item.setNome(dto.nome());
+        item.setSku(dto.sku());
+        item.setPrecoVenda(dto.precoVenda());
+        item.setCusto(dto.custo());
+        item.setQtdEstoque(dto.qtdEstoque());
+
+        Item itemSalvo = itemRepository.save(item);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new ItemResponseDTO(itemSalvo));
     }
 
-    // Rota para listar todos os produtos
     @GetMapping
-    public ResponseEntity<List<Item>> listarTodos() {
-        return ResponseEntity.ok(itemRepository.findAll());
+    public ResponseEntity<List<ItemResponseDTO>> listarTodos() {
+        List<ItemResponseDTO> lista = itemRepository.findAll()
+                .stream()
+                .map(ItemResponseDTO::new)
+                .toList();
+        return ResponseEntity.ok(lista);
     }
 }
