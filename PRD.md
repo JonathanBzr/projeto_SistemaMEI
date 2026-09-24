@@ -34,43 +34,43 @@ O sistema adota um modelo de Controle de Acesso Baseado em Funções (RBAC - *Ro
 
 ## 3. Backlog de Produto (MVP)
 
-| ID | Módulo | Título da História | Critérios de Aceite | Prioridade |
-| :--- | :--- | :--- | :--- | :--- |
-| **US01** | Auth | Login no Sistema | 1. Validar e-mail e senha. 2. Retornar token JWT com *roles*. 3. Senhas em *hash* (Bcrypt). | Must |
-| **US02** | Cadastros | Gerir Itens | 1. Campos: Nome, Preço, Custo, SKU, Qtd. 2. Bloqueado para vendedores. 3. SKU único. | Must |
-| **US03** | Cadastros | Gerir Clientes | 1. Campos: Nome, CPF/CNPJ (com validação), Telefone. | Must |
-| **US04** | Vendas | Registrar Venda | 1. Calcular subtotal. 2. Baixa automática no estoque. 3. Bloquear sem saldo. | Must |
-| **US05** | Vendas | Emitir Recibo | 1. Conter dados da loja, itens, data e valor. 2. Endpoint para download. | Should |
-| **US06** | Finanças | Fluxo de Caixa | 1. Retornar soma das vendas no período. 2. Acesso exclusivo do MEI. | Must |
-| **US07** | Estoque | Consultar Saldo | 1. Somente leitura. 2. Busca por nome ou SKU. | Must |
+| ID | Módulo | Título da História | Critérios de Aceite | Status | Prioridade |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| **US01** | Auth | Login no Sistema | 1. Validar e-mail e senha. 2. Retornar token JWT com *roles*. 3. Senhas em *hash* (Bcrypt). | ❌ Pendente | Must |
+| **US02** | Cadastros | Gerir Itens | 1. Campos: Nome, Preço, Custo, SKU, Qtd. 2. Bloqueado para vendedores. 3. SKU único. | 🟡 Parcial | Must |
+| **US03** | Cadastros | Gerir Clientes | 1. Campos: Nome, CPF/CNPJ (com validação), Telefone. | ❌ Pendente | Must |
+| **US04** | Vendas | Registrar Venda | 1. Calcular subtotal. 2. Baixa automática no estoque. 3. Bloquear sem saldo. | ✅ Concluído | Must |
+| **US05** | Vendas | Emitir Recibo | 1. Conter dados da loja, itens, data e valor. 2. Endpoint para download. | ❌ Pendente | Should |
+| **US06** | Finanças | Fluxo de Caixa | 1. Retornar soma das vendas no período. 2. Acesso exclusivo do MEI. | ❌ Pendente | Must |
+| **US07** | Estoque | Consultar Saldo | 1. Somente leitura. 2. Busca por nome ou SKU. | ✅ Concluído | Must |
 
 ---
 
 ## 4. Regras de Negócio e Casos de Exceção (Edge Cases)
 
-Para garantir a robustez do sistema, os seguintes cenários de exceção devem ser tratados pela API:
-* **Falta de Estoque Simultânea (Condição de Corrida):** Se dois vendedores tentarem vender o último item simultaneamente, o banco de dados deve utilizar bloqueio otimista (`@Version` no JPA) para garantir que apenas uma venda seja concretizada. A segunda receberá erro `409 Conflict`.
-* **Cancelamento/Estorno de Venda:** O MEI pode cancelar uma venda no mesmo dia. Ao cancelar, o sistema deve estornar a quantidade exata de itens de volta para o estoque e remover o valor do fluxo de caixa diário.
-* **Token JWT Expirado:** Se o token expirar durante a navegação do usuário, a API deve retornar `401 Unauthorized` com uma mensagem padronizada, forçando o front-end a redirecionar para a tela de login.
+Para garantir a robustez do sistema, os seguintes cenários de exceção foram/serão tratados pela API:
+* ✅ **Falta de Estoque Simultânea (Condição de Corrida):** O banco de dados utiliza bloqueio otimista (`@Version` no JPA) para garantir que apenas uma venda seja concretizada em acessos concorrentes.
+* ✅ **Cancelamento/Estorno de Venda:** Endpoint `PUT /api/vendas/{id}/cancelar` implementado com estorno automático dos itens para o estoque e controle de estado para impedir múltiplos cancelamentos.
+* ❌ **Token JWT Expirado:** Se o token expirar durante a navegação, a API retornará `401 Unauthorized` com mensagem padronizada. *(A ser implementado no módulo de Auth)*.
 
 ---
 
 ## 5. Arquitetura e Stack Tecnológico
 
 ### 5.1. Stack do Back-end (Spring Boot)
-* **Spring Web:** Para criação dos *endpoints* RESTful (`@RestController`).
-* **Spring Security + JWT:** Para autenticação *stateless* e controle RBAC (MEI vs. Vendedor).
-* **Spring Boot Validation:** Para validação de dados de entrada (`@NotBlank`, `@CPF`) nos DTOs.
-* **Spring Data JPA:** Abstração do acesso a dados e mapeamento objeto-relacional.
+* ✅ **Spring Web:** Criação dos *endpoints* RESTful (`@RestController`).
+* ❌ **Spring Security + JWT:** Para autenticação *stateless* e controle RBAC (MEI vs. Vendedor).
+* ✅ **Spring Boot Validation:** Validação de dados de entrada (`@Valid`, `@NotBlank`, `@Min`, etc.) nos DTOs com respostas globais customizadas.
+* ✅ **Spring Data JPA:** Mapeamento objeto-relacional e abstração do acesso a dados.
 * **Banco de Dados (Profiles):** 
-  * Profile `dev`: **H2 Database** (em memória) para desenvolvimento rápido e testes.
-  * Profile `prod`: **MySQL** para persistência real quando em produção.
-* **Springdoc OpenAPI (Swagger):** Para documentação automática e interativa dos contratos da API.
+  * ✅ Profile `dev`: **H2 Database** (em memória) integrado para desenvolvimento e testes rápidos.
+  * ❌ Profile `prod`: **MySQL** para persistência real quando em produção.
+* ❌ **Springdoc OpenAPI (Swagger):** Para documentação automática e interativa dos contratos da API.
 
 ### 5.2. Requisitos Não Funcionais (RNFs)
-* **RNF01 - Interoperabilidade & Contratos:** API RESTful com JSON. Documentação via Swagger acessível em `/swagger-ui.html`.
-* **RNF02 - Segurança:** API protegida e *Stateless*. Senhas não trafegam em texto puro em logs ou banco de dados.
-* **RNF03 - Manutenibilidade:** Uso do padrão *Clean Code*, DTOs (Data Transfer Objects) para isolar as entidades do banco, e separação MVC.
+* ✅ **RNF01 - Interoperabilidade & Contratos:** API RESTful padronizada transmitindo dados em JSON.
+* ❌ **RNF02 - Segurança:** Autenticação Stateless e proteção contra acessos indevidos.
+* ✅ **RNF03 - Manutenibilidade:** Uso do padrão *Clean Code*, DTOs (Data Transfer Objects) isolando as entidades e separação em camadas (Controller, Service, Repository, DTO).
 
 ---
 
@@ -120,11 +120,12 @@ flowchart LR
     MEI --> UC_Venda
     MEI --> UC_Recibo
     MEI --> UC_Fluxo
+
 ```
-
 ### 7.2. Diagrama de Classes (Camada de Domínio)
-
+---
 ```mermaid
+
 classDiagram
     class Usuario {
         +Long id
