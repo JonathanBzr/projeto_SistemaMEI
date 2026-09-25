@@ -17,6 +17,10 @@ import java.util.List;
 @AllArgsConstructor
 public class Venda {
 
+    @ManyToOne
+    @JoinColumn(name = "cliente_id")
+    private Cliente cliente;
+    
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

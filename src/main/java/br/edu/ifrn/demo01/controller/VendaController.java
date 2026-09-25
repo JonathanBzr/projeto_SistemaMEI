@@ -1,11 +1,13 @@
 package br.edu.ifrn.demo01.controller;
 
+import br.edu.ifrn.demo01.dto.FaturamentoResponseDTO;
 import br.edu.ifrn.demo01.dto.VendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.service.VendaService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,8 +22,7 @@ public class VendaController {
 
     @PostMapping
     public ResponseEntity<VendaResponseDTO> registrarVenda(@Valid @RequestBody VendaRequestDTO dto) {
-        VendaResponseDTO venda = vendaService.registrarVenda(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(venda);
+        return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto));
     }
 
     @GetMapping
@@ -32,5 +33,17 @@ public class VendaController {
     @PutMapping("/{id}/cancelar")
     public ResponseEntity<VendaResponseDTO> cancelarVenda(@PathVariable Long id) {
         return ResponseEntity.ok(vendaService.cancelarVenda(id));
+    }
+
+    @GetMapping("/faturamento")
+    public ResponseEntity<FaturamentoResponseDTO> obterFaturamento(
+            @RequestParam int ano,
+            @RequestParam(required = false) Integer mes) {
+        return ResponseEntity.ok(vendaService.obterRelatorioFaturamento(ano, mes));
+    }
+
+    @GetMapping(value = "/{id}/recibo", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> emitirRecibo(@PathVariable Long id) {
+        return ResponseEntity.ok(vendaService.gerarRecibo(id));
     }
 }

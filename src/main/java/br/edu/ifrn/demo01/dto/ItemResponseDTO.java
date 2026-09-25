@@ -1,6 +1,7 @@
 package br.edu.ifrn.demo01.dto;
 
 import br.edu.ifrn.demo01.model.Item;
+
 import java.math.BigDecimal;
 
 public record ItemResponseDTO(
@@ -9,7 +10,8 @@ public record ItemResponseDTO(
     String sku,
     BigDecimal precoVenda,
     BigDecimal custo,
-    Integer qtdEstoque
+    Integer qtdEstoque,
+    Boolean ativo
 ) {
     public ItemResponseDTO(Item item) {
         this(
@@ -18,7 +20,8 @@ public record ItemResponseDTO(
             item.getSku(),
             item.getPrecoVenda(),
             item.getCusto(),
-            item.getQtdEstoque()
+            item.getQtdEstoque(),
+            item.getAtivo()
         );
     }
 }

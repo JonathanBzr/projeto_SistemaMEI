@@ -1,12 +1,15 @@
 package br.edu.ifrn.demo01.service;
 
+import br.edu.ifrn.demo01.dto.FaturamentoResponseDTO;
 import br.edu.ifrn.demo01.dto.ItemVendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
+import br.edu.ifrn.demo01.model.Cliente;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
 import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -25,16 +30,27 @@ public class VendaService {
     @Autowired
     private ItemRepository itemRepository;
 
+    @Autowired
+    private ClienteRepository clienteRepository;
+
     @Transactional
     public VendaResponseDTO registrarVenda(VendaRequestDTO dto) {
         Venda venda = new Venda();
+        venda.setDataHora(LocalDateTime.now());
+
+        if (dto.clienteId() != null) {
+            Cliente cliente = clienteRepository.findById(dto.clienteId())
+                    .orElseThrow(() -> new RegraNegocioException("Cliente não encontrado com o ID: " + dto.clienteId()));
+            venda.setCliente(cliente);
+        }
+
         BigDecimal valorTotal = BigDecimal.ZERO;
 
         for (ItemVendaRequestDTO itemDto : dto.itens()) {
             Item item = itemRepository.findById(itemDto.itemId())
-                    .orElseThrow(() -> new RegraNegocioException("Item com ID " + itemDto.itemId() + " não encontrado"));
+                    .filter(Item::getAtivo)
+                    .orElseThrow(() -> new RegraNegocioException("Item com ID " + itemDto.itemId() + " não encontrado ou está inativo"));
 
-            // Validação do estoque antes de tentar abater
             if (item.getQtdEstoque() < itemDto.quantidade()) {
                 throw new RegraNegocioException("Estoque insuficiente para o item '" + item.getNome() + "'. Disponível: " + item.getQtdEstoque());
             }
@@ -88,5 +104,62 @@ public class VendaService {
                 .stream()
                 .map(VendaResponseDTO::new)
                 .toList();
+    }
+
+    public String gerarRecibo(Long id) {
+        Venda venda = vendaRepository.findById(id)
+                .orElseThrow(() -> new RegraNegocioException("Venda não encontrada com ID: " + id));
+
+        StringBuilder recibo = new StringBuilder();
+        recibo.append("=========================================\n");
+        recibo.append("          RECIBO DE VENDA - MEI          \n");
+        recibo.append("=========================================\n");
+        recibo.append("Venda Nº: ").append(venda.getId()).append("\n");
+        recibo.append("Data/Hora: ").append(venda.getDataHora()).append("\n");
+        recibo.append("Cliente: ").append(venda.getCliente() != null ? venda.getCliente().getNome() : "Não informado").append("\n");
+        if (venda.getCliente() != null && venda.getCliente().getCpfCnpj() != null) {
+            recibo.append("CPF/CNPJ: ").append(venda.getCliente().getCpfCnpj()).append("\n");
+        }
+        recibo.append("Status: ").append(venda.getStatus()).append("\n");
+        recibo.append("-----------------------------------------\n");
+        recibo.append("ITENS:\n");
+
+        for (ItemVenda iv : venda.getItens()) {
+            recibo.append(String.format("- %s x%d | R$ %.2f = R$ %.2f\n",
+                    iv.getItem().getNome(),
+                    iv.getQuantidade(),
+                    iv.getPrecoVendido(),
+                    iv.getSubTotal()));
+        }
+
+        recibo.append("-----------------------------------------\n");
+        recibo.append(String.format("VALOR TOTAL: R$ %.2f\n", venda.getValorTotal()));
+        recibo.append("=========================================\n");
+        recibo.append("       Obrigado pela preferência!       \n");
+
+        return recibo.toString();
+    }
+
+    public FaturamentoResponseDTO obterRelatorioFaturamento(int ano, Integer mes) {
+        BigDecimal faturamentoTotal = vendaRepository.somarFaturamentoPorAnoEMes(ano, mes);
+        Long qtdVendas = vendaRepository.contarVendasPorAnoEMes(ano, mes);
+
+        BigDecimal ticketMedio = qtdVendas > 0
+                ? faturamentoTotal.divide(BigDecimal.valueOf(qtdVendas), 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        BigDecimal limiteMEI = new BigDecimal("81000.00");
+        BigDecimal percentualAtingido = faturamentoTotal.multiply(new BigDecimal("100"))
+                .divide(limiteMEI, 2, RoundingMode.HALF_UP);
+
+        return new FaturamentoResponseDTO(
+                ano,
+                mes,
+                faturamentoTotal,
+                qtdVendas,
+                ticketMedio,
+                limiteMEI,
+                percentualAtingido
+        );
     }
 }

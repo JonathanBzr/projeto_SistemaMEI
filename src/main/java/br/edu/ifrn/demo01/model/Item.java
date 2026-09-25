@@ -1,16 +1,10 @@
 package br.edu.ifrn.demo01.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "tb_item")
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 public class Item {
 
     @Id
@@ -19,23 +13,92 @@ public class Item {
 
     private String nome;
     private String sku;
-    private BigDecimal precoVenda; // Alterado de Double para BigDecimal
-    private BigDecimal custo;      // Alterado de Double para BigDecimal
+    private BigDecimal precoVenda;
+    private BigDecimal custo;
     private Integer qtdEstoque;
 
-    private Boolean ativo = true;  // Mantido: Soft Delete
+    @Column(nullable = false)
+    private Boolean ativo = true;
 
     @Version
-    private Integer version;       // Mantido: Bloqueio Otimista
+    private Long version;
+
+    public Item() {}
 
     public void abaterEstoque(Integer quantidade) {
-        if (this.qtdEstoque < quantidade) {
-            throw new RuntimeException("Estoque insuficiente para o item: " + this.nome);
+        if (this.qtdEstoque != null) {
+            this.qtdEstoque -= quantidade;
         }
-        this.qtdEstoque -= quantidade;
     }
 
     public void devolverEstoque(Integer quantidade) {
-        this.qtdEstoque += quantidade;
+        if (this.qtdEstoque != null) {
+            this.qtdEstoque += quantidade;
+        }
+    }
+
+    // Getters e Setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public String getSku() {
+        return sku;
+    }
+
+    public void setSku(String sku) {
+        this.sku = sku;
+    }
+
+    public BigDecimal getPrecoVenda() {
+        return precoVenda;
+    }
+
+    public void setPrecoVenda(BigDecimal precoVenda) {
+        this.precoVenda = precoVenda;
+    }
+
+    public BigDecimal getCusto() {
+        return custo;
+    }
+
+    public void setCusto(BigDecimal custo) {
+        this.custo = custo;
+    }
+
+    public Integer getQtdEstoque() {
+        return qtdEstoque;
+    }
+
+    public void setQtdEstoque(Integer qtdEstoque) {
+        this.qtdEstoque = qtdEstoque;
+    }
+
+    public Boolean getAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(Boolean ativo) {
+        this.ativo = ativo;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 }

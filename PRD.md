@@ -1,175 +1,69 @@
-# Product Requirements Document (PRD) - `projeto_SistemaMEI` (Atualizado)
+# Documento de Requisitos do Produto (PRD) - Sistema MEI
 
-## 1. Visão do Produto e Perfis de Usuário
-
-### Visão do Produto
-O **`projeto_SistemaMEI`** é um sistema de gestão empresarial voltado para o Microempreendedor Individual (MEI). O principal objetivo do produto é centralizar e simplificar a operação diária do pequeno negócio, oferecendo ferramentas unificadas para controle de estoque, frente de caixa (vendas), gestão financeira (fluxo de caixa) e logística básica. O sistema visa mitigar a desorganização comum em microempresas, fornecendo uma base tecnológica escalável (via APIs RESTful) e segura.
-
-### Perfis de Usuário (Personas / RBAC)
-O sistema adota um modelo de Controle de Acesso Baseado em Funções (RBAC - *Role-Based Access Control*), garantindo o princípio do menor privilégio.
-
-1. **MEI (Dono / Administrador):**
-   * **Permissões (Full Access):** Gerenciamento de usuários, fluxo de caixa, gestão de estoque e fornecedores, relatórios gerenciais e controle logístico total.
-2. **Vendedor (Funcionário):**
-   * **Permissões (Restricted Access):** Acesso ao módulo de Frente de Caixa (PDV), cadastro de clientes, consulta de estoque e atualização de status logístico de suas próprias vendas.
+**Status do Projeto:** `MVP CONCLUÍDO (100%)`  
+**Versão:** 1.0.0  
+**Data da Última Atualização:** Setembro de 2026  
+**Tecnologias Base:** Java 17, Spring Boot 3, Spring Security (JWT), Spring Data JPA, H2 Database  
 
 ---
 
-## 2. Escopo do MVP vs. Fases Futuras
+## 1. Visão Geral do Produto
 
-### MVP (Produto Mínimo Viável) - Fase 1
-* **Segurança:** Autenticação (Login) e Autorização via JWT (separação de perfis MEI vs. Vendedor).
-* **Cadastros Base (CRUD):** Itens/Produtos, Clientes e Vendedores.
-* **Estoque Básico:** Entrada manual e baixa automática via PDV.
-* **Módulo de Vendas (PDV):** Registro de vendas vinculando vendedor, cliente e itens.
-* **Emissão de Recibos:** Geração de recibo simples.
-* **Fluxo de Caixa (Simplificado):** Registro de receitas das vendas.
-
-### Fases Futuras - Fase 2
-* **Emissão de NFe:** Simulação de comunicação com API de SEFAZ.
-* **Controle de Logística:** Gestão de entregas (Pendente, Em Rota, Entregue, Cancelado).
-* **Módulo Financeiro Avançado:** Contas a Pagar e Fornecedores.
+O **Sistema MEI** é uma solução de backend RESTful projetada para auxiliar Microempreendedores Individuais (MEI) na gestão simplificada de produtos, estoque, vendas, clientes e controle do limite de faturamento anual permitido por lei.
 
 ---
 
-## 3. Backlog de Produto (MVP)
+## 2. Histórias de Usuário & Status de Entrega (MVP)
 
-| ID | Módulo | Título da História | Critérios de Aceite | Prioridade |
-| :--- | :--- | :--- | :--- | :--- |
-| **US01** | Auth | Login no Sistema | 1. Validar e-mail e senha. 2. Retornar token JWT com *roles*. 3. Senhas em *hash* (Bcrypt). | Must |
-| **US02** | Cadastros | Gerir Itens | 1. Campos: Nome, Preço, Custo, SKU, Qtd. 2. Bloqueado para vendedores. 3. SKU único. | Must |
-| **US03** | Cadastros | Gerir Clientes | 1. Campos: Nome, CPF/CNPJ (com validação), Telefone. | Must |
-| **US04** | Vendas | Registrar Venda | 1. Calcular subtotal. 2. Baixa automática no estoque. 3. Bloquear sem saldo. | Must |
-| **US05** | Vendas | Emitir Recibo | 1. Conter dados da loja, itens, data e valor. 2. Endpoint para download. | Should |
-| **US06** | Finanças | Fluxo de Caixa | 1. Retornar soma das vendas no período. 2. Acesso exclusivo do MEI. | Must |
-| **US07** | Estoque | Consultar Saldo | 1. Somente leitura. 2. Busca por nome ou SKU. | Must |
-
----
-
-## 4. Regras de Negócio e Casos de Exceção (Edge Cases)
-
-Para garantir a robustez do sistema, os seguintes cenários de exceção devem ser tratados pela API:
-* **Falta de Estoque Simultânea (Condição de Corrida):** Se dois vendedores tentarem vender o último item simultaneamente, o banco de dados deve utilizar bloqueio otimista (`@Version` no JPA) para garantir que apenas uma venda seja concretizada. A segunda receberá erro `409 Conflict`.
-* **Cancelamento/Estorno de Venda:** O MEI pode cancelar uma venda no mesmo dia. Ao cancelar, o sistema deve estornar a quantidade exata de itens de volta para o estoque e remover o valor do fluxo de caixa diário.
-* **Token JWT Expirado:** Se o token expirar durante a navegação do usuário, a API deve retornar `401 Unauthorized` com uma mensagem padronizada, forçando o front-end a redirecionar para a tela de login.
+| ID | História de Usuário | Descrição | Status |
+| :--- | :--- | :--- | :---: |
+| **US01** | Autenticação & Segurança | Registro, login e geração de Token JWT (Bearer) para proteção stateless de todas as rotas da API. | **CONCLUÍDO** |
+| **US02** | Gestão de Itens/Produtos | Cadastro, edição, busca, tratamento financeiro em `BigDecimal` e exclusão lógica (**Soft Delete** via `ativo = false`). | **CONCLUÍDO** |
+| **US03** | Gestão de Clientes | Cadastro e manutenção de clientes para associação opcional nas vendas. | **CONCLUÍDO** |
+| **US04** | Registro de Vendas | Emissão de vendas com abatimento automático de estoque e cálculo de subtotal/total. | **CONCLUÍDO** |
+| **US05** | Cancelamento de Venda | Cancelamento de vendas realizadas com devolução automática do saldo ao estoque de cada item. | **CONCLUÍDO** |
+| **US06** | Emissão de Recibos | Geração de recibo textual detalhado da venda para envio/impressão ao cliente. | **CONCLUÍDO** |
+| **US07** | Relatório de Faturamento MEI | Apuração do faturamento por período, ticket médio e percentual de teto de faturamento MEI atingido (limite de R$ 81.000,00). | **CONCLUÍDO** |
 
 ---
 
-## 5. Arquitetura e Stack Tecnológico
+## 3. Arquitetura e Decisões Técnicas
 
-### 5.1. Stack do Back-end (Spring Boot)
-* **Spring Web:** Para criação dos *endpoints* RESTful (`@RestController`).
-* **Spring Security + JWT:** Para autenticação *stateless* e controle RBAC (MEI vs. Vendedor).
-* **Spring Boot Validation:** Para validação de dados de entrada (`@NotBlank`, `@CPF`) nos DTOs.
-* **Spring Data JPA:** Abstração do acesso a dados e mapeamento objeto-relacional.
-* **Banco de Dados (Profiles):** 
-  * Profile `dev`: **H2 Database** (em memória) para desenvolvimento rápido e testes.
-  * Profile `prod`: **MySQL** para persistência real quando em produção.
-* **Springdoc OpenAPI (Swagger):** Para documentação automática e interativa dos contratos da API.
-
-### 5.2. Requisitos Não Funcionais (RNFs)
-* **RNF01 - Interoperabilidade & Contratos:** API RESTful com JSON. Documentação via Swagger acessível em `/swagger-ui.html`.
-* **RNF02 - Segurança:** API protegida e *Stateless*. Senhas não trafegam em texto puro em logs ou banco de dados.
-* **RNF03 - Manutenibilidade:** Uso do padrão *Clean Code*, DTOs (Data Transfer Objects) para isolar as entidades do banco, e separação MVC.
+* **Soft Delete:** Para preservar o histórico financeiro de vendas já efetuadas, produtos excluídos não são deletados do banco de dados (`tb_item`), apenas sinalizados com `ativo = false`.
+* **Precisão Monetária:** Todos os valores numéricos referentes a preços, custos e totais foram padronizados para o tipo `BigDecimal` com arredondamento `RoundingMode.HALF_UP` a fim de evitar imprecisões decimais de ponto flutuante.
+* **Segurança Stateless:** Implementada via `Spring Security` e `JJWT`. Rotas sob `/api/auth/**` e `/h2-console/**` permanecem públicas; demais endpoints exigem cabeçalho `Authorization: Bearer <TOKEN>`.
+* **Concorrência:** Mapeamento da anotação `@Version` no `Item.java` para controle de bloqueio otimista de estoque durante acessos simultâneos.
 
 ---
 
-## 6. Métricas de Sucesso (KPIs) e UX
+## 4. Estrutura de Endpoints da API
 
-### KPIs do MVP
-1. **Performance do PDV:** O *endpoint* de registro de venda (`POST /api/vendas`) deve responder em menos de 500ms para não travar a fila do caixa.
-2. **Taxa de Erro:** Zero erros de concorrência ou falhas de atualização de estoque em produção.
-3. **Segurança:** 100% dos *endpoints* restritos devolvendo `403 Forbidden` quando acessados pelo perfil incorreto.
+### Autenticação (Público)
+* `POST /api/auth/registrar` - Cadastro de novo usuário MEI
+* `POST /api/auth/login` - Autenticação e emissão do JWT
 
-### Design e UX (Interface Agnóstica)
-Embora a API seja o foco, o front-end consumidor deve seguir princípios de **Mobile-First** para o perfil do Vendedor (que operará via celular/tablet) e **Desktop** para o Dashboard do MEI (fluxo de caixa e relatórios).
+### Itens (Requer Token Bearer)
+* `POST /api/itens` - Cadastra um novo produto
+* `GET /api/itens` - Lista todos os produtos ativos
+* `GET /api/itens/{id}` - Busca produto por ID
+* `PUT /api/itens/{id}` - Atualiza dados de um produto
+* `DELETE /api/itens/{id}` - Inativa um produto (Soft Delete)
+
+### Clientes (Requer Token Bearer)
+* `POST /api/clientes` - Cadastra um cliente
+* `GET /api/clientes` - Lista todos os clientes
+
+### Vendas e Relatórios (Requer Token Bearer)
+* `POST /api/vendas` - Registra uma nova venda
+* `GET /api/vendas` - Lista histórico de vendas
+* `POST /api/vendas/{id}/cancelar` - Cancela uma venda e devolve o estoque
+* `GET /api/vendas/{id}/recibo` - Gera o texto formatado do recibo
+* `GET /api/vendas/relatorio?ano=2026&mes=9` - Relatório de faturamento e teto MEI
 
 ---
 
-## 7. Modelagem do Sistema (UML)
+## 5. Próximos Passos (Visão de Futuro / Pós-MVP)
 
-### 7.1. Diagrama de Casos de Uso (MVP)
-
-```mermaid
-flowchart LR
-    %% Atores
-    MEI(["👤 MEI / Dono"])
-    VEND(["👤 Vendedor"])
-
-    %% Casos de Uso
-    UC_Login("Fazer Login no Sistema")
-    UC_Itens("Gerenciar Itens/Estoque")
-    UC_Clientes("Gerenciar Clientes")
-    UC_Venda("Registrar Venda / PDV")
-    UC_Recibo("Emitir Recibo de Venda")
-    UC_Fluxo("Visualizar Fluxo de Caixa")
-    UC_Consulta("Consultar Saldo de Estoque")
-
-    %% Relacionamentos do Vendedor (Restrito)
-    VEND --> UC_Login
-    VEND --> UC_Clientes
-    VEND --> UC_Consulta
-    VEND --> UC_Venda
-    VEND --> UC_Recibo
-
-    %% Relacionamentos do MEI (Full Access)
-    MEI --> UC_Login
-    MEI --> UC_Itens
-    MEI --> UC_Clientes
-    MEI --> UC_Consulta
-    MEI --> UC_Venda
-    MEI --> UC_Recibo
-    MEI --> UC_Fluxo
-```
-
-### 7.2. Diagrama de Classes (Camada de Domínio)
-
-```mermaid
-classDiagram
-    class Usuario {
-        +Long id
-        +String nome
-        +String email
-        +String senhaHash
-        +String perfil
-        +login()
-    }
-
-    class Cliente {
-        +Long id
-        +String nome
-        +String cpfCnpj
-        +String telefone
-    }
-
-    class Item {
-        +Long id
-        +String nome
-        +String sku
-        +Double precoVenda
-        +Double custo
-        +Integer qtdEstoque
-        +atualizarEstoque(Integer qtd)
-    }
-
-    class Venda {
-        +Long id
-        +String dataHora
-        +Double valorTotal
-        +String status
-        +calcularTotal()
-        +gerarRecibo()
-    }
-
-    class ItemVenda {
-        +Long id
-        +Integer quantidade
-        +Double precoUnitario
-        +Double subTotal
-    }
-
-    %% Relacionamentos
-    Usuario "1" -- "*" Venda : registra >
-    Cliente "1" -- "*" Venda : realiza >
-    Venda "1" *-- "*" ItemVenda : possui >
-    ItemVenda "*" -- "1" Item : referente a >
+1. **Frontend Web / Mobile:** Desenvolvimento de interface em React ou Angular integrada às APIs REST.
+2. **Exportação de Recibos em PDF:** Substituir a geração em formato texto simples por relatórios visuais estruturados.
+3. **Alertas de Limite MEI:** Notificações automáticas por e-mail quando o faturamento anual atingir 80% do limite legal.
