@@ -1,5 +1,3 @@
-
-```markdown
 # Relatório de Testes dos DTOs e Validações — Sistema MEI
 
 Este documento registra a execução e validação das regras de negócio, anotações do **Bean Validation** nos DTOs e a captura centralizada de exceções via `@RestControllerAdvice` no projeto Spring Boot.
@@ -29,22 +27,28 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
 
 ### Teste 1: Cadastro de Item com Dados Inválidos (Bean Validation)
 
-* **Objetivo:** Validar a recusa de criação de produto quando campos obrigatórios estão em branco ou com valores fora dos limites numéricos permitidos.
-* **Endpoint:** `POST /api/itens`
-* **Requisição (JSON enviado):**
-  ```json
-  {
-    "nome": "",
-    "sku": "TECL-01",
-    "precoVenda": -50.00,
-    "custo": 0,
-    "qtdEstoque": -2
-  }
+**Objetivo:** Validar a recusa de criação de produto quando campos obrigatórios estão em branco ou com valores fora dos limites numéricos permitidos.
 
+**Endpoint:** `POST /api/itens`
+
+**Requisição (JSON enviado):**
+
+```json
+{
+  "nome": "",
+  "sku": "TECL-01",
+  "precoVenda": -50.00,
+  "custo": 0,
+  "qtdEstoque": -2
+}
 ```
 
-* **Procedimento:** Envio de requisição `POST` com nome vazio (`""`), preço de venda negativo (`-50.00`) e quantidade em estoque negativa (`-2`).
-* **Resultado Obtido:** **`Status 400 Bad Request`**
+**Procedimento:** Envio de requisição `POST` com nome vazio (`""`), preço de venda negativo (`-50.00`) e quantidade em estoque negativa (`-2`).
+
+**Resultado Obtido:** **`Status 400 Bad Request`**
+
+**Resposta JSON:**
+
 ```json
 {
   "timestamp": "2026-09-23T00:10:22.027801200Z",
@@ -57,18 +61,16 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
     "precoVenda: O preço de venda deve ser maior que zero"
   ]
 }
-
 ```
-
-
-
----
 
 ### Teste 2: Registro de Venda com Quantidade Inválida (Validação em Cascata `@Valid`)
 
-* **Objetivo:** Verificar se a anotação `@Valid` na lista interna de itens do `VendaRequestDTO` bloqueia quantidades nulas ou menores que 1.
-* **Endpoint:** `POST /api/vendas`
-* **Requisição (JSON enviado):**
+**Objetivo:** Verificar se a anotação `@Valid` na lista interna de itens do `VendaRequestDTO` bloqueia quantidades nulas ou menores que 1.
+
+**Endpoint:** `POST /api/vendas`
+
+**Requisição (JSON enviado):**
+
 ```json
 {
   "itens": [
@@ -78,12 +80,14 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
     }
   ]
 }
-
 ```
 
+**Procedimento:** Envio de requisição `POST` para registrar venda informando quantidade zerada (`0`).
 
-* **Procedimento:** Envio de requisição `POST` para registrar venda informando quantidade zerada (`0`).
-* **Resultado Obtido:** **`Status 400 Bad Request`**
+**Resultado Obtido:** **`Status 400 Bad Request`**
+
+**Resposta JSON:**
+
 ```json
 {
   "timestamp": "2026-09-23T00:11:46.001668600Z",
@@ -94,19 +98,18 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
     "itens[0].quantidade: A quantidade deve ser de no mínimo 1"
   ]
 }
-
 ```
-
-
-
----
 
 ### Teste 3: Venda com Estoque Insuficiente (Regra de Negócio)
 
-* **Objetivo:** Garantir que o sistema impeça a venda de um item cuja quantidade solicitada seja maior do que a disponível em estoque.
-* **Pré-requisito:** Item "Mouse Gamer" cadastrado previamente com `qtdEstoque: 5`.
-* **Endpoint:** `POST /api/vendas`
-* **Requisição (JSON enviado):**
+**Objetivo:** Garantir que o sistema impeça a venda de um item cuja quantidade solicitada seja maior do que a disponível em estoque.
+
+**Pré-requisito:** Item `"Mouse Gamer"` cadastrado previamente com `qtdEstoque: 5`.
+
+**Endpoint:** `POST /api/vendas`
+
+**Requisição (JSON enviado):**
+
 ```json
 {
   "itens": [
@@ -116,12 +119,14 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
     }
   ]
 }
-
 ```
 
+**Procedimento:** Solicitada a venda de 10 unidades para um produto que possuía apenas 5 em estoque.
 
-* **Procedimento:** Solicitada a venda de 10 unidades para um produto que possuía apenas 5 em estoque.
-* **Resultado Obtido:** **`Status 400 Bad Request`**
+**Resultado Obtido:** **`Status 400 Bad Request`**
+
+**Resposta JSON:**
+
 ```json
 {
   "timestamp": "2026-09-22T23:53:58.825387400Z",
@@ -130,24 +135,24 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
   "mensagem": "Estoque insuficiente para o item 'Mouse Gamer'. Disponível: 5",
   "detalhes": null
 }
-
 ```
-
-
-
----
 
 ### Teste 4: Cancelamento de Venda e Restauração de Estoque
 
-* **Objetivo:** Confirmar se o cancelamento da venda altera o status para `"CANCELADA"` e devolve a quantidade dos itens ao estoque.
-* **Fluxo Executado:**
-1. Cadastro de "Teclado Mecânico" com `qtdEstoque: 10`.
-2. Registro de venda de 3 unidades (`POST /api/vendas`) $\rightarrow$ Estoque reduzido para `7`.
+**Objetivo:** Confirmar se o cancelamento da venda altera o status para `"CANCELADA"` e devolve a quantidade dos itens ao estoque.
+
+**Fluxo Executado:**
+
+1. Cadastro de `"Teclado Mecânico"` com `qtdEstoque: 10`.
+2. Registro de venda de 3 unidades (`POST /api/vendas`) → estoque reduzido para `7`.
 3. Envio de requisição de cancelamento (`PUT /api/vendas/1/cancelar`).
 
+**Endpoint de Cancelamento:** `PUT /api/vendas/1/cancelar`
 
-* **Endpoint de Cancelamento:** `PUT /api/vendas/1/cancelar`
-* **Resultado do Cancelamento:** **`Status 200 OK`**
+**Resultado do Cancelamento:** **`Status 200 OK`**
+
+**Resposta JSON:**
+
 ```json
 {
   "id": 1,
@@ -164,20 +169,27 @@ Para garantir a integridade dos dados e a padronização das respostas de erro d
     }
   ]
 }
-
 ```
 
+**Verificação de Estoque:** `GET /api/itens`
 
-* **Verificação de Estoque (`GET /api/itens`):** O campo `qtdEstoque` do item retornou para `10`, confirmando a recomposição automática.
+O campo `qtdEstoque` do item retornou para `10`, confirmando a recomposição automática do estoque.
 
 ---
 
 ## 4. Conclusão
 
-Todos os testes planejados para os **DTOs**, **Bean Validation** e **Tratamento Global de Exceções** foram concluídos com **100% de aprovação**. O sistema encontra-se resiliente, com dados de entrada validados e mensagens claras de erro HTTP.
+Todos os testes planejados para os **DTOs**, **Bean Validation** e **Tratamento Global de Exceções** foram concluídos com **100% de aprovação**.
 
-```
+Os resultados demonstram que o sistema:
 
-<FollowUp label="Enviar documentação atualizada para o GitHub" query="Atualizei a pasta Docs! Pode me passar os comandos do Git para registrar e subir essas alterações de documentação no GitHub?"/>
+* Valida corretamente os dados recebidos pela API;
+* Impede o cadastro de informações inválidas;
+* Realiza validação em cascata utilizando `@Valid`;
+* Impede vendas quando o estoque disponível é insuficiente;
+* Centraliza o tratamento das exceções;
+* Retorna respostas HTTP padronizadas;
+* Permite o cancelamento de vendas;
+* Restaura automaticamente o estoque após o cancelamento.
 
-```
+Dessa forma, a implementação apresenta um fluxo consistente de **validação, tratamento de erros e aplicação das regras de negócio**, contribuindo para a integridade e confiabilidade da API do Sistema MEI.
