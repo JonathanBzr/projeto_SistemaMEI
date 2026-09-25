@@ -1,204 +1,411 @@
-# projeto_SistemaMEI
+# 🏪 projeto_SistemaMEI
 
-> Repositório para o projeto em Java, utilizando Frameworks e Spring Boot para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
+> **Sistema de gestão empresarial para Microempreendedores Individuais (MEI)**
+> Projeto desenvolvido em **Java + Spring Boot** para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
 
-Sistema de gestão empresarial voltado para o **Microempreendedor Individual (MEI)**, com foco em centralizar e simplificar operações como controle de estoque, frente de caixa (PDV), gestão financeira e logística básica.
+O **Sistema MEI** é uma aplicação de gestão empresarial desenvolvida para centralizar e simplificar operações de pequenos negócios, incluindo **controle de estoque, cadastro de clientes e produtos, frente de caixa (PDV), vendas e acompanhamento do faturamento do MEI**.
 
-O projeto utiliza uma **API RESTful** como base da aplicação, com controle de acesso por perfil e uma arquitetura organizada em camadas para facilitar manutenção e evolução futura.
+A aplicação utiliza uma **API RESTful**, com autenticação baseada em **JWT**, controle de acesso por funções (**RBAC**), validação de dados através de **Bean Validation**, tratamento global de exceções e arquitetura organizada em camadas.
+
+---
 
 ## 📌 Objetivo do Projeto
 
-O `projeto_SistemaMEI` foi desenvolvido para auxiliar pequenos negócios na organização de suas operações diárias.
+O `projeto_SistemaMEI` tem como objetivo auxiliar pequenos negócios na organização de suas operações diárias por meio de uma API centralizada.
 
-O sistema busca reunir, em uma única solução:
+O sistema reúne funcionalidades para:
 
-* Controle de usuários e permissões;
-* Cadastro de itens/produtos;
+* 🔐 Autenticação e controle de permissões;
+* 👤 Gerenciamento de usuários;
+* 📦 Cadastro e gerenciamento de itens/produtos;
+* 📊 Controle de estoque;
+* 👥 Cadastro e gerenciamento de clientes;
+* 🛒 Registro de vendas por meio de PDV;
+* 🔄 Cancelamento de vendas com estorno automático;
+* 💰 Controle do faturamento e do teto anual do MEI;
+* ✅ Validação dos dados de entrada;
+* ⚠️ Tratamento centralizado de exceções;
+* 📚 Documentação e testes da API.
+
+---
+
+# 👥 Perfis de Usuário
+
+O sistema utiliza **RBAC (Role-Based Access Control)** para controlar o acesso às funcionalidades de acordo com o perfil autenticado.
+
+## 👑 MEI / Dono
+
+Perfil com acesso administrativo ao sistema.
+
+**Role:** `ROLE_MEI`
+
+Possui acesso a:
+
+* Gerenciamento de usuários e permissões;
+* Gestão de itens e estoque;
+* Gestão de clientes;
+* Gestão de vendas;
+* Cancelamento de vendas;
+* Consulta de faturamento do MEI;
+* Operações administrativas relacionadas ao estoque.
+
+## 🧑‍💼 Vendedor
+
+Perfil direcionado às operações de atendimento e vendas.
+
+**Role:** `ROLE_VENDEDOR`
+
+Possui acesso a:
+
+* Autenticação no sistema;
+* Cadastro e consulta de clientes;
+* Consulta do saldo de estoque;
+* Registro de vendas no PDV.
+
+---
+
+# 🚀 Escopo do Projeto
+
+## 🟢 MVP — Fase 1
+
+O **MVP encontra-se 100% concluído**, contemplando os principais requisitos definidos para a primeira fase do projeto.
+
+### 🔐 Autenticação e Segurança
+
+* Autenticação utilizando **Spring Security + JWT**;
+* Controle de acesso baseado em roles;
+* Senhas protegidas utilizando **BCrypt**;
+* Proteção dos endpoints da API;
+* Tratamento de autenticação inválida ou expirada;
+* Separação entre `ROLE_MEI` e `ROLE_VENDEDOR`.
+
+### 👥 Gestão de Clientes
+
 * Cadastro de clientes;
-* Controle básico de estoque;
-* Registro de vendas por meio de PDV;
-* Emissão de recibos;
-* Controle simplificado do fluxo de caixa;
-* Preparação para futuras funcionalidades fiscais, financeiras e logísticas.
+* Consulta de clientes;
+* Atualização de clientes;
+* Exclusão de clientes;
+* Validação de CPF/CNPJ;
+* Validação de e-mail;
+* Validação dos dados recebidos pela API.
 
-## 👥 Perfis de Usuário
+### 📦 Gestão de Itens e Estoque
 
-O sistema utiliza **RBAC (Role-Based Access Control)**, permitindo que cada perfil tenha somente as permissões necessárias para suas atividades.
+* Cadastro de produtos/itens;
+* Consulta de itens;
+* Atualização de produtos;
+* Exclusão de itens;
+* Controle de quantidade em estoque;
+* Controle de preço de venda;
+* Controle de custo;
+* Identificação por SKU;
+* Controle de concorrência utilizando `@Version`.
 
-### MEI / Dono
+### 🛒 Frente de Caixa — PDV
 
-Possui acesso completo ao sistema, incluindo:
+* Registro de vendas;
+* Associação de itens à venda;
+* Cálculo de subtotais;
+* Cálculo do valor total;
+* Baixa automática do estoque;
+* Validação da quantidade disponível;
+* Associação da venda ao usuário responsável.
 
-* Gerenciamento de usuários;
-* Fluxo de caixa;
-* Gestão de estoque;
-* Gestão de fornecedores;
-* Relatórios gerenciais;
-* Controle logístico.
+### 🔄 Cancelamento e Estorno
 
-### Vendedor
+* Cancelamento de vendas;
+* Alteração do status da venda para `CANCELADA`;
+* Estorno automático dos itens;
+* Recomposição do estoque após o cancelamento.
 
-Possui acesso restrito às operações relacionadas ao atendimento e às vendas:
+### 💰 Controle do Teto MEI
 
-* Login no sistema;
-* Cadastro de clientes;
-* Consulta de estoque;
-* Registro de vendas no PDV;
-* Emissão de recibos;
-* Atualização do status logístico de suas próprias vendas.
+* Acompanhamento do faturamento;
+* Controle do teto anual do MEI;
+* Consulta das informações relacionadas ao faturamento.
 
-## 🚀 Escopo do Projeto
+### ⚠️ Validação e Tratamento de Erros
 
-### MVP — Fase 1
+* Bean Validation nos DTOs;
+* Validação de campos obrigatórios;
+* Validação de valores numéricos;
+* Validação de quantidades;
+* Tratamento de erros de negócio;
+* Tratamento global de exceções;
+* Respostas HTTP padronizadas.
 
-O Produto Mínimo Viável contempla:
+---
 
-* Autenticação e autorização por JWT;
-* Separação entre os perfis MEI e Vendedor;
-* CRUD de itens/produtos;
-* CRUD de clientes;
-* CRUD de vendedores;
-* Entrada manual de estoque;
-* Baixa automática de estoque durante uma venda;
-* Registro de vendas no PDV;
-* Geração de recibo simples;
-* Registro das receitas provenientes das vendas no fluxo de caixa.
+## 🔵 Fase 2 — Funcionalidades Futuras
 
-### Fase 2 — Futuro
+Após o MVP, estão previstas funcionalidades adicionais:
 
-Funcionalidades planejadas para evolução do sistema:
+* 🧾 Emissão de NF-e;
+* 🔗 Simulação de comunicação com API da SEFAZ;
+* 🚚 Controle de logística e entregas;
+* 📍 Estados de entrega:
 
-* Emissão de NFe e simulação de comunicação com API da SEFAZ;
-* Controle de logística e entregas;
-* Estados de entrega: Pendente, Em Rota, Entregue e Cancelado;
-* Módulo financeiro avançado;
-* Contas a pagar;
-* Gestão de fornecedores.
+  * Pendente;
+  * Em Rota;
+  * Entregue;
+  * Cancelado;
+* 💰 Módulo financeiro avançado;
+* 💳 Contas a pagar;
+* 📦 Gestão de fornecedores.
 
-## 📋 Backlog do Produto
+---
 
-| ID       | Módulo    | História de Usuário |    Status   | Prioridade |
-| :------- | :-------- | :------------------ | :---------: | :--------: |
-| **US01** | Auth      | Login no Sistema    |  ❌ Pendente |    Must    |
-| **US02** | Cadastros | Gerir Itens         |  🟡 Parcial |    Must    |
-| **US03** | Cadastros | Gerir Clientes      |  ❌ Pendente |    Must    |
-| **US04** | Vendas    | Registrar Venda     | ✅ Concluído |    Must    |
-| **US05** | Vendas    | Emitir Recibo       |  ❌ Pendente |   Should   |
-| **US06** | Finanças  | Fluxo de Caixa      |  ❌ Pendente |    Must    |
-| **US07** | Estoque   | Consultar Saldo     | ✅ Concluído |    Must    |
+# 📋 Backlog do Produto
 
-## ⚙️ Regras de Negócio
+|    ID    | Módulo       | História de Usuário                |    Status   | Prioridade |
+| :------: | :----------- | :--------------------------------- | :---------: | :--------: |
+| **US01** | 🔐 Auth      | Login no Sistema (JWT)             | ✅ Concluído |  **Must**  |
+| **US02** | 📦 Cadastros | Gerir Itens / Produtos             | ✅ Concluído |  **Must**  |
+| **US03** | 👥 Cadastros | Gerir Clientes                     | ✅ Concluído |  **Must**  |
+| **US04** | 🛒 Vendas    | Registrar Venda / PDV              | ✅ Concluído |  **Must**  |
+| **US05** | 🔄 Vendas    | Cancelar Venda / Estorno           | ✅ Concluído | **Should** |
+| **US06** | 💰 Finanças  | Controle do Teto MEI / Faturamento | ✅ Concluído |  **Must**  |
+| **US07** | 📊 Estoque   | Consultar Saldo e Baixa Automática | ✅ Concluído |  **Must**  |
 
-### Controle de concorrência
+### Prioridades
 
-O controle de estoque utiliza **bloqueio otimista com `@Version` do JPA**, evitando que duas operações concorrentes consigam concretizar vendas incompatíveis com o saldo disponível.
+* **Must:** requisito essencial para o MVP.
+* **Should:** requisito importante, mas de prioridade inferior aos requisitos essenciais.
 
-### Cancelamento de venda
+---
 
-O endpoint:
+# ⚙️ Regras de Negócio
 
-```text
-PUT /api/vendas/{id}/cancelar
+## 🔐 1. Autenticação JWT
+
+Os endpoints protegidos da API exigem um token JWT enviado no cabeçalho:
+
+```http
+Authorization: Bearer <token>
 ```
 
-permite cancelar uma venda e realizar automaticamente o estorno dos itens para o estoque.
+Uma requisição sem autenticação válida deve resultar em:
 
-### Token JWT expirado
-
-Quando implementado o módulo de autenticação, um token expirado deverá resultar em:
-
-```text
+```http
 401 Unauthorized
 ```
 
-## 🛠️ Stack Tecnológica
+O controle de permissões é realizado através das roles definidas para cada usuário.
 
-### Back-end
+---
 
-* Java;
-* Spring Boot;
-* Spring Web;
-* Spring Security + JWT;
-* Spring Boot Validation;
-* Spring Data JPA;
-* Springdoc OpenAPI / Swagger.
+## 📦 2. Controle de Estoque
 
-### Banco de Dados
+O sistema realiza a validação da quantidade disponível antes de concluir uma venda.
 
-| Profile | Banco | Finalidade                                  |
-| :------ | :---- | :------------------------------------------ |
-| `dev`   | H2    | Desenvolvimento e testes rápidos em memória |
-| `prod`  | MySQL | Persistência real em produção               |
+A baixa do estoque ocorre automaticamente após o registro da venda.
 
-## 🏗️ Arquitetura
+Além disso, o controle de concorrência utiliza o mecanismo de **bloqueio otimista do JPA através de `@Version`**, reduzindo o risco de inconsistências em operações simultâneas.
 
-A aplicação segue uma organização em camadas:
+---
 
-```text
-Controller
-    ↓
-Service
-    ↓
-Repository
-    ↓
-Database
+## 🔄 3. Cancelamento e Estorno
+
+O cancelamento de uma venda é realizado através do endpoint:
+
+```http
+PUT /api/vendas/{id}/cancelar
 ```
 
-Os **DTOs (Data Transfer Objects)** são utilizados para separar os dados de entrada/saída das entidades de domínio.
+Ao cancelar uma venda, o sistema:
 
-## 📊 Métricas de Sucesso
+1. Localiza a venda;
+2. Verifica sua situação;
+3. Altera o status para `CANCELADA`;
+4. Recupera os itens vendidos;
+5. Devolve as quantidades ao estoque.
 
-* **Performance do PDV:** `POST /api/vendas` deve responder em menos de 500 ms;
-* **Taxa de erro:** evitar erros de concorrência e falhas de atualização do estoque;
-* **Segurança:** endpoints restritos devem retornar `403 Forbidden` quando acessados por perfil sem permissão.
+### Fluxo
 
-## 📐 Diagrama de Casos de Uso
+```text
+Venda realizada
+      │
+      ▼
+Solicitação de cancelamento
+      │
+      ▼
+Validação da venda
+      │
+      ▼
+Status → CANCELADA
+      │
+      ▼
+Estorno dos itens
+      │
+      ▼
+Estoque recomposto
+```
+
+---
+
+## ✅ 4. Bean Validation
+
+Os dados recebidos pela API são validados através do **Bean Validation**.
+
+Entre as validações utilizadas estão:
+
+* Campos obrigatórios;
+* Valores numéricos válidos;
+* Quantidade mínima para itens de venda;
+* Quantidade de estoque não negativa;
+* Preço de venda válido;
+* Validação de CPF/CNPJ;
+* Validação de e-mail.
+
+Quando os dados enviados não atendem às regras, a API retorna uma resposta de erro padronizada.
+
+---
+
+## ⚠️ 5. Tratamento Global de Exceções
+
+O projeto possui tratamento centralizado de exceções utilizando:
+
+```java
+@RestControllerAdvice
+```
+
+O mecanismo permite padronizar respostas de erro da API e tratar diferentes tipos de falhas, incluindo:
+
+* Erros de validação;
+* Regras de negócio;
+* Recursos não encontrados;
+* Falhas de autenticação;
+* Falhas de autorização.
+
+---
+
+# 🛠️ Stack Tecnológica
+
+## ☕ Backend
+
+| Tecnologia            | Utilização                           |
+| :-------------------- | :----------------------------------- |
+| **Java 17**           | Linguagem principal                  |
+| **Spring Boot 3**     | Framework principal                  |
+| **Spring Web**        | Construção da API RESTful            |
+| **Spring Security**   | Segurança da aplicação               |
+| **JWT**               | Autenticação baseada em tokens       |
+| **Spring Data JPA**   | Persistência dos dados               |
+| **Hibernate**         | Mapeamento objeto-relacional         |
+| **Bean Validation**   | Validação dos dados                  |
+| **Springdoc OpenAPI** | Documentação da API                  |
+| **Swagger UI**        | Interface para documentação e testes |
+| **Maven**             | Gerenciamento do projeto             |
+
+## 🗄️ Banco de Dados
+
+| Profile | Banco                  | Finalidade                          |
+| :------ | :--------------------- | :---------------------------------- |
+| `dev`   | **H2 Database**        | Desenvolvimento e testes em memória |
+| `prod`  | **MySQL / PostgreSQL** | Persistência relacional em produção |
+
+---
+
+# 🏗️ Arquitetura
+
+A aplicação segue uma arquitetura organizada em camadas, separando as responsabilidades de cada parte do sistema.
+
+```text
+┌─────────────────────────────┐
+│     Controller / Security   │
+│        API REST + JWT       │
+└──────────────┬──────────────┘
+               │
+               ▼
+┌─────────────────────────────┐
+│           Service           │
+│      Regras de negócio      │
+└──────────────┬──────────────┘
+               │
+               ▼
+┌─────────────────────────────┐
+│         Repository          │
+│       Acesso aos dados      │
+└──────────────┬──────────────┘
+               │
+               ▼
+┌─────────────────────────────┐
+│          Database           │
+│        H2 / MySQL           │
+└─────────────────────────────┘
+```
+
+O projeto também utiliza **DTOs (Data Transfer Objects)** para separar os dados de entrada e saída da API das entidades utilizadas na persistência.
+
+---
+
+# 📚 Documentação
+
+A documentação complementar do projeto está organizada na pasta:
+
+```text
+Docs/
+```
+
+Atualmente, estão disponíveis os seguintes documentos:
+
+| Documento                                                        | Descrição                                                         |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------- |
+| [`Docs/PRD.md`](Docs/PRD.md)                                     | Documento de Requisitos do Produto                                |
+| [`Docs/arquitetura-e-pacotes.md`](Docs/arquitetura-e-pacotes.md) | Detalhamento da arquitetura, pacotes, classes e validações        |
+| [`Docs/relatorio-testes-dto.md`](Docs/relatorio-testes-dto.md)   | Relatório dos testes de DTOs, validações e tratamento de exceções |
+
+---
+
+# 📐 Diagrama de Casos de Uso
 
 ```mermaid
 flowchart LR
+
     MEI(["👤 MEI / Dono"])
     VEND(["👤 Vendedor"])
 
     UC_Login("Fazer Login no Sistema")
-    UC_Itens("Gerenciar Itens/Estoque")
+    UC_Itens("Gerenciar Itens / Estoque")
     UC_Clientes("Gerenciar Clientes")
     UC_Venda("Registrar Venda / PDV")
-    UC_Recibo("Emitir Recibo de Venda")
-    UC_Fluxo("Visualizar Fluxo de Caixa")
+    UC_Cancelar("Cancelar Venda / Estorno")
+    UC_Faturamento("Consultar Faturamento MEI")
     UC_Consulta("Consultar Saldo de Estoque")
 
     VEND --> UC_Login
     VEND --> UC_Clientes
     VEND --> UC_Consulta
     VEND --> UC_Venda
-    VEND --> UC_Recibo
 
     MEI --> UC_Login
     MEI --> UC_Itens
     MEI --> UC_Clientes
     MEI --> UC_Consulta
     MEI --> UC_Venda
-    MEI --> UC_Recibo
-    MEI --> UC_Fluxo
+    MEI --> UC_Cancelar
+    MEI --> UC_Faturamento
 ```
 
-## 🧩 Diagrama de Classes
+---
+
+# 🧩 Diagrama de Classes
 
 ```mermaid
 classDiagram
+
     class Usuario {
         +Long id
-        +String nome
-        +String email
-        +String senhaHash
-        +String perfil
-        +login()
+        +String username
+        +String password
+        +Role role
     }
 
     class Cliente {
         +Long id
         +String nome
         +String cpfCnpj
+        +String email
         +String telefone
     }
 
@@ -206,64 +413,133 @@ classDiagram
         +Long id
         +String nome
         +String sku
-        +Double precoVenda
-        +Double custo
+        +BigDecimal precoVenda
+        +BigDecimal custo
         +Integer qtdEstoque
-        +atualizarEstoque(Integer qtd)
+        +Long version
     }
 
     class Venda {
         +Long id
-        +String dataHora
-        +Double valorTotal
-        +String status
-        +calcularTotal()
-        +gerarRecibo()
+        +LocalDateTime dataHora
+        +BigDecimal valorTotal
+        +StatusVenda status
     }
 
     class ItemVenda {
         +Long id
         +Integer quantidade
-        +Double precoUnitario
-        +Double subTotal
+        +BigDecimal precoVendido
+        +BigDecimal subTotal
     }
 
-    Usuario "1" -- "*" Venda : registra >
-    Cliente "1" -- "*" Venda : realiza >
-    Venda "1" *-- "*" ItemVenda : possui >
-    ItemVenda "*" -- "1" Item : referente a >
+    Usuario "1" -- "*" Venda : registra
+    Cliente "1" -- "*" Venda : realiza
+    Venda "1" *-- "*" ItemVenda : possui
+    ItemVenda "*" -- "1" Item : referente
 ```
 
-## 🔐 Segurança
+---
 
-A estratégia de segurança prevista para o sistema utiliza:
+# 📈 Status Atual do MVP
 
-* Autenticação por JWT;
-* Autorização baseada em roles;
-* Senhas armazenadas com Bcrypt;
-* Controle de acesso seguindo o princípio do menor privilégio;
-* Respostas `401 Unauthorized` para autenticação inválida/expirada;
-* Respostas `403 Forbidden` para usuários sem permissão.
+O MVP encontra-se **100% concluído**, de acordo com o estado informado para o projeto.
 
-## 📈 Status Atual do MVP
+| Área                                  |   Situação  |
+| :------------------------------------ | :---------: |
+| 🔐 Autenticação / JWT e Segurança     | ✅ Concluído |
+| 📦 Gestão de Itens / Produtos         | ✅ Concluído |
+| 👥 Gestão de Clientes                 | ✅ Concluído |
+| 🛒 Registro de Vendas / PDV           | ✅ Concluído |
+| 🔄 Cancelamento com Estorno           | ✅ Concluído |
+| 💰 Controle de Teto / Faturamento MEI | ✅ Concluído |
+| ✅ Validação de DTOs                   | ✅ Concluído |
+| ⚠️ Tratamento Global de Erros         | ✅ Concluído |
 
-| Área                | Situação    |
-| :------------------ | :---------- |
-| Autenticação / JWT  | ❌ Pendente  |
-| Gestão de Itens     | 🟡 Parcial  |
-| Gestão de Clientes  | ❌ Pendente  |
-| Registro de Vendas  | ✅ Concluído |
-| Emissão de Recibos  | ❌ Pendente  |
-| Fluxo de Caixa      | ❌ Pendente  |
-| Consulta de Estoque | ✅ Concluído |
+### Visão geral
 
-## 🎯 Prioridades
+```text
+MVP — 100% CONCLUÍDO
 
-As histórias classificadas como **Must** representam os requisitos prioritários do MVP. A história **US05 — Emitir Recibo** está classificada como **Should**.
+🔐 Autenticação / Segurança       ████████████████████ 100%
+📦 Itens / Produtos               ████████████████████ 100%
+👥 Clientes                       ████████████████████ 100%
+🛒 Vendas / PDV                   ████████████████████ 100%
+🔄 Cancelamento / Estorno         ████████████████████ 100%
+💰 Teto / Faturamento MEI         ████████████████████ 100%
+✅ Validação de DTOs              ████████████████████ 100%
+⚠️ Tratamento de Exceções         ████████████████████ 100%
+```
 
-## 👨‍💻 Projeto Acadêmico
+---
 
-Este projeto foi estruturado como uma aplicação de gestão empresarial para MEIs, utilizando uma API RESTful com Spring Boot, banco de dados relacional e controle de acesso por funções.
+# 🔮 Próximos Passos
 
-O objetivo da primeira fase é entregar um MVP funcional, com base preparada para receber as funcionalidades das fases futuras.
+Com o MVP concluído, o projeto pode evoluir para uma segunda fase com funcionalidades como:
 
+1. 🧾 Emissão de NF-e;
+2. 🔗 Integração ou simulação de integração com serviços da SEFAZ;
+3. 🚚 Controle de entregas e logística;
+4. 💰 Módulo financeiro avançado;
+5. 💳 Contas a pagar;
+6. 📦 Gestão de fornecedores.
+
+---
+
+# 🎓 Projeto Acadêmico
+
+O **projeto_SistemaMEI** foi desenvolvido para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
+
+O projeto demonstra a aplicação prática de conceitos relacionados a:
+
+* Desenvolvimento de APIs RESTful;
+* Spring Boot;
+* Spring Security;
+* Autenticação JWT;
+* Controle de acesso baseado em funções;
+* Persistência com JPA/Hibernate;
+* Bean Validation;
+* DTOs;
+* Tratamento global de exceções;
+* Regras de negócio;
+* Controle de estoque;
+* Desenvolvimento de sistemas corporativos.
+
+---
+
+## 📌 Resumo do Projeto
+
+```text
+                    projeto_SistemaMEI
+                           │
+                           ▼
+                     Java 17
+                           │
+                           ▼
+                    Spring Boot 3
+                           │
+          ┌────────────────┼────────────────┐
+          ▼                ▼                ▼
+     Spring Web       Spring Security     JPA
+          │                │                │
+          ▼                ▼                ▼
+       REST API           JWT           Hibernate
+          │
+          ▼
+     Bean Validation
+          │
+          ▼
+     H2 / MySQL / PostgreSQL
+```
+
+---
+
+### 📍 Status
+
+> 🟢 **MVP 100% CONCLUÍDO**
+
+**Versão:** `1.0.0`
+
+**Projeto:** `projeto_SistemaMEI`
+
+**Disciplinas:** Sistemas Corporativos e Sistemas Web
