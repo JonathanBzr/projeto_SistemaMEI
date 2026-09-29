@@ -1,545 +1,652 @@
-# 🏪 projeto_SistemaMEI
+# projeto_SistemaMEI
 
-> **Sistema de gestão empresarial para Microempreendedores Individuais (MEI)**
-> Projeto desenvolvido em **Java + Spring Boot** para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
+> Repositório para o projeto em Java, utilizando Frameworks e Spring Boot para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
 
-O **Sistema MEI** é uma aplicação de gestão empresarial desenvolvida para centralizar e simplificar operações de pequenos negócios, incluindo **controle de estoque, cadastro de clientes e produtos, frente de caixa (PDV), vendas e acompanhamento do faturamento do MEI**.
+Sistema de gestão empresarial voltado para o **Microempreendedor Individual (MEI)**, desenvolvido como uma **API REST** para apoiar operações de cadastro, estoque, vendas e consultas de faturamento.
 
-A aplicação utiliza uma **API RESTful**, com autenticação baseada em **JWT**, controle de acesso por funções (**RBAC**), validação de dados através de **Bean Validation**, tratamento global de exceções e arquitetura organizada em camadas.
-
----
-
-## 📌 Objetivo do Projeto
-
-O `projeto_SistemaMEI` tem como objetivo auxiliar pequenos negócios na organização de suas operações diárias por meio de uma API centralizada.
-
-O sistema reúne funcionalidades para:
-
-* 🔐 Autenticação e controle de permissões;
-* 👤 Gerenciamento de usuários;
-* 📦 Cadastro e gerenciamento de itens/produtos;
-* 📊 Controle de estoque;
-* 👥 Cadastro e gerenciamento de clientes;
-* 🛒 Registro de vendas por meio de PDV;
-* 🔄 Cancelamento de vendas com estorno automático;
-* 💰 Controle do faturamento e do teto anual do MEI;
-* ✅ Validação dos dados de entrada;
-* ⚠️ Tratamento centralizado de exceções;
-* 📚 Documentação e testes da API.
+O projeto utiliza arquitetura em camadas, Spring Boot, Spring Data JPA, Spring Security e autenticação baseada em JWT, com **PostgreSQL** como banco de dados atual.
 
 ---
 
-# 👥 Perfis de Usuário
+## 📌 Sobre o projeto
 
-O sistema utiliza **RBAC (Role-Based Access Control)** para controlar o acesso às funcionalidades de acordo com o perfil autenticado.
+O `projeto_SistemaMEI` busca centralizar operações comuns de um pequeno negócio em uma única aplicação, oferecendo uma base para evolução futura de funcionalidades administrativas, financeiras e logísticas.
 
-## 👑 MEI / Dono
+Atualmente, o código possui funcionalidades relacionadas a:
 
-Perfil com acesso administrativo ao sistema.
+- autenticação e registro de usuários;
+- cadastro e consulta de clientes;
+- cadastro, consulta, atualização e desativação de itens;
+- controle básico de estoque;
+- registro de vendas;
+- cancelamento e estorno de vendas;
+- consulta de faturamento;
+- geração de recibo em texto;
+- validação de dados de entrada;
+- tratamento centralizado de algumas exceções.
 
-**Role:** `ROLE_MEI`
-
-Possui acesso a:
-
-* Gerenciamento de usuários e permissões;
-* Gestão de itens e estoque;
-* Gestão de clientes;
-* Gestão de vendas;
-* Cancelamento de vendas;
-* Consulta de faturamento do MEI;
-* Operações administrativas relacionadas ao estoque.
-
-## 🧑‍💼 Vendedor
-
-Perfil direcionado às operações de atendimento e vendas.
-
-**Role:** `ROLE_VENDEDOR`
-
-Possui acesso a:
-
-* Autenticação no sistema;
-* Cadastro e consulta de clientes;
-* Consulta do saldo de estoque;
-* Registro de vendas no PDV.
+> **Observação:** este README descreve o estado verificado no código do projeto, diferenciando funcionalidades implementadas, parciais e planejadas.
 
 ---
 
-# 🚀 Escopo do Projeto
+## 🎯 Objetivo
 
-## 🟢 MVP — Fase 1
-
-O **MVP encontra-se 100% concluído**, contemplando os principais requisitos definidos para a primeira fase do projeto.
-
-### 🔐 Autenticação e Segurança
-
-* Autenticação utilizando **Spring Security + JWT**;
-* Controle de acesso baseado em roles;
-* Senhas protegidas utilizando **BCrypt**;
-* Proteção dos endpoints da API;
-* Tratamento de autenticação inválida ou expirada;
-* Separação entre `ROLE_MEI` e `ROLE_VENDEDOR`.
-
-### 👥 Gestão de Clientes
-
-* Cadastro de clientes;
-* Consulta de clientes;
-* Atualização de clientes;
-* Exclusão de clientes;
-* Validação de CPF/CNPJ;
-* Validação de e-mail;
-* Validação dos dados recebidos pela API.
-
-### 📦 Gestão de Itens e Estoque
-
-* Cadastro de produtos/itens;
-* Consulta de itens;
-* Atualização de produtos;
-* Exclusão de itens;
-* Controle de quantidade em estoque;
-* Controle de preço de venda;
-* Controle de custo;
-* Identificação por SKU;
-* Controle de concorrência utilizando `@Version`.
-
-### 🛒 Frente de Caixa — PDV
-
-* Registro de vendas;
-* Associação de itens à venda;
-* Cálculo de subtotais;
-* Cálculo do valor total;
-* Baixa automática do estoque;
-* Validação da quantidade disponível;
-* Associação da venda ao usuário responsável.
-
-### 🔄 Cancelamento e Estorno
-
-* Cancelamento de vendas;
-* Alteração do status da venda para `CANCELADA`;
-* Estorno automático dos itens;
-* Recomposição do estoque após o cancelamento.
-
-### 💰 Controle do Teto MEI
-
-* Acompanhamento do faturamento;
-* Controle do teto anual do MEI;
-* Consulta das informações relacionadas ao faturamento.
-
-### ⚠️ Validação e Tratamento de Erros
-
-* Bean Validation nos DTOs;
-* Validação de campos obrigatórios;
-* Validação de valores numéricos;
-* Validação de quantidades;
-* Tratamento de erros de negócio;
-* Tratamento global de exceções;
-* Respostas HTTP padronizadas.
+O objetivo do sistema é fornecer uma API organizada e segura para apoiar a gestão operacional de um pequeno negócio, permitindo evoluções futuras sem abandonar a separação de responsabilidades entre as camadas da aplicação.
 
 ---
 
-## 🔵 Fase 2 — Funcionalidades Futuras
+## 👥 Perfis previstos
 
-Após o MVP, estão previstas funcionalidades adicionais:
+O projeto foi planejado com dois perfis principais:
 
-* 🧾 Emissão de NF-e;
-* 🔗 Simulação de comunicação com API da SEFAZ;
-* 🚚 Controle de logística e entregas;
-* 📍 Estados de entrega:
+### MEI / Dono
+Perfil administrativo, previsto para possuir acesso às funcionalidades gerenciais do sistema.
 
-  * Pendente;
-  * Em Rota;
-  * Entregue;
-  * Cancelado;
-* 💰 Módulo financeiro avançado;
-* 💳 Contas a pagar;
-* 📦 Gestão de fornecedores.
+### Vendedor
+Perfil operacional, previsto para atuar principalmente em clientes, vendas e consulta de estoque.
+
+### Estado atual da autorização
+
+A autenticação via JWT está implementada, porém a **autorização por perfil (RBAC) ainda não está funcional no código atual**. O sistema exige autenticação nas rotas protegidas, mas não possui authorities/roles efetivamente aplicadas aos endpoints.
 
 ---
 
-# 📋 Backlog do Produto
+## 🚀 Funcionalidades atuais
 
-|    ID    | Módulo       | História de Usuário                |    Status   | Prioridade |
-| :------: | :----------- | :--------------------------------- | :---------: | :--------: |
-| **US01** | 🔐 Auth      | Login no Sistema (JWT)             | ✅ Concluído |  **Must**  |
-| **US02** | 📦 Cadastros | Gerir Itens / Produtos             | ✅ Concluído |  **Must**  |
-| **US03** | 👥 Cadastros | Gerir Clientes                     | ✅ Concluído |  **Must**  |
-| **US04** | 🛒 Vendas    | Registrar Venda / PDV              | ✅ Concluído |  **Must**  |
-| **US05** | 🔄 Vendas    | Cancelar Venda / Estorno           | ✅ Concluído | **Should** |
-| **US06** | 💰 Finanças  | Controle do Teto MEI / Faturamento | ✅ Concluído |  **Must**  |
-| **US07** | 📊 Estoque   | Consultar Saldo e Baixa Automática | ✅ Concluído |  **Must**  |
+### Autenticação
 
-### Prioridades
+- Registro de usuário;
+- Login;
+- Geração de token JWT;
+- Validação de token;
+- Senhas protegidas com BCrypt;
+- Segurança configurada como stateless.
 
-* **Must:** requisito essencial para o MVP.
-* **Should:** requisito importante, mas de prioridade inferior aos requisitos essenciais.
+### Clientes
+
+- Cadastro de cliente;
+- Listagem de clientes;
+- Consulta de cliente por ID;
+- Validação de dados de entrada.
+
+> O CRUD completo ainda não está disponível: atualização e exclusão de clientes não foram encontradas no código analisado.
+
+### Itens e estoque
+
+- Cadastro de itens;
+- Consulta de itens;
+- Consulta de saldo de estoque por meio dos itens;
+- Atualização de item e estoque;
+- Desativação lógica de item;
+- Verificação de estoque disponível;
+- Baixa automática durante a venda;
+- Restauração do estoque durante o cancelamento.
+
+### Vendas
+
+- Registro de vendas;
+- Associação opcional com cliente;
+- Inclusão de itens na venda;
+- Cálculo de subtotal;
+- Cálculo de valor total;
+- Registro do preço e custo do item no momento da venda;
+- Baixa automática do estoque;
+- Bloqueio de venda com estoque insuficiente;
+- Cancelamento de venda;
+- Estorno automático dos itens para o estoque;
+- Controle transacional com `@Transactional`.
+
+### Faturamento e recibo
+
+- Consulta de faturamento por ano e, opcionalmente, mês;
+- Geração de recibo em formato `text/plain`.
 
 ---
 
-# ⚙️ Regras de Negócio
+## 📋 Backlog do MVP
 
-## 🔐 1. Autenticação JWT
+| ID | Módulo | História | Situação verificada |
+| :--- | :--- | :--- | :---: |
+| **US01** | Auth | Login no Sistema | 🟡 Parcial |
+| **US02** | Cadastros | Gerir Itens | 🟡 Parcial |
+| **US03** | Cadastros | Gerir Clientes | 🟡 Parcial |
+| **US04** | Vendas | Registrar Venda | 🟡 Parcial |
+| **US05** | Vendas | Emitir Recibo | 🟡 Parcial |
+| **US06** | Finanças | Fluxo de Caixa | 🟡 Parcial |
+| **US07** | Estoque | Consultar Saldo | 🟡 Parcial |
 
-Os endpoints protegidos da API exigem um token JWT enviado no cabeçalho:
+### Por que os itens estão como parciais?
 
-```http
-Authorization: Bearer <token>
-```
+O código já possui o núcleo de várias dessas funcionalidades, mas alguns requisitos documentados ainda não estão completos.
 
-Uma requisição sem autenticação válida deve resultar em:
+Exemplos:
 
-```http
-401 Unauthorized
-```
-
-O controle de permissões é realizado através das roles definidas para cada usuário.
-
----
-
-## 📦 2. Controle de Estoque
-
-O sistema realiza a validação da quantidade disponível antes de concluir uma venda.
-
-A baixa do estoque ocorre automaticamente após o registro da venda.
-
-Além disso, o controle de concorrência utiliza o mecanismo de **bloqueio otimista do JPA através de `@Version`**, reduzindo o risco de inconsistências em operações simultâneas.
+- login existe, mas RBAC não está implementado;
+- itens possuem operações de cadastro e manutenção, mas algumas regras documentadas não estão completas;
+- clientes possuem criação e consultas, mas não atualização/exclusão;
+- vendas funcionam, mas a venda não é vinculada ao vendedor autenticado;
+- recibo existe, mas seus dados são mais simples que os previstos na documentação;
+- há faturamento, mas ele não corresponde a um fluxo de caixa completo;
+- estoque é consultável pelos endpoints de itens, sem um endpoint dedicado de saldo.
 
 ---
 
-## 🔄 3. Cancelamento e Estorno
+## 🏗️ Arquitetura
 
-O cancelamento de uma venda é realizado através do endpoint:
-
-```http
-PUT /api/vendas/{id}/cancelar
-```
-
-Ao cancelar uma venda, o sistema:
-
-1. Localiza a venda;
-2. Verifica sua situação;
-3. Altera o status para `CANCELADA`;
-4. Recupera os itens vendidos;
-5. Devolve as quantidades ao estoque.
-
-### Fluxo
+A aplicação segue uma arquitetura em camadas:
 
 ```text
-Venda realizada
-      │
-      ▼
-Solicitação de cancelamento
-      │
-      ▼
-Validação da venda
-      │
-      ▼
-Status → CANCELADA
-      │
-      ▼
-Estorno dos itens
-      │
-      ▼
-Estoque recomposto
+Requisição HTTP
+      ↓
+Spring Security / JWT
+      ↓
+Controller
+      ↓
+DTO + Bean Validation
+      ↓
+Service
+      ↓
+Repository
+      ↓
+JPA / Hibernate
+      ↓
+PostgreSQL
 ```
 
----
+### Camadas
 
-## ✅ 4. Bean Validation
+**Controller**  
+Recebe requisições HTTP, valida entradas e encaminha as operações para os services.
 
-Os dados recebidos pela API são validados através do **Bean Validation**.
+**DTO**  
+Define os formatos de entrada e saída da API, evitando o uso direto das entidades como contrato da aplicação.
 
-Entre as validações utilizadas estão:
+**Service**  
+Concentra regras de negócio, como cálculo de venda, controle de estoque e cancelamento.
 
-* Campos obrigatórios;
-* Valores numéricos válidos;
-* Quantidade mínima para itens de venda;
-* Quantidade de estoque não negativa;
-* Preço de venda válido;
-* Validação de CPF/CNPJ;
-* Validação de e-mail.
+**Repository**  
+Responsável pelo acesso e persistência dos dados utilizando Spring Data JPA.
 
-Quando os dados enviados não atendem às regras, a API retorna uma resposta de erro padronizada.
+**Model / Entity**  
+Representa as entidades persistidas no banco de dados.
 
----
+**Security**  
+Responsável pela autenticação e validação dos tokens JWT.
 
-## ⚠️ 5. Tratamento Global de Exceções
-
-O projeto possui tratamento centralizado de exceções utilizando:
-
-```java
-@RestControllerAdvice
-```
-
-O mecanismo permite padronizar respostas de erro da API e tratar diferentes tipos de falhas, incluindo:
-
-* Erros de validação;
-* Regras de negócio;
-* Recursos não encontrados;
-* Falhas de autenticação;
-* Falhas de autorização.
+**Exception**  
+Concentra o tratamento global das principais exceções atualmente mapeadas.
 
 ---
 
-# 🛠️ Stack Tecnológica
+## 🧩 Estrutura do projeto
 
-## ☕ Backend
-
-| Tecnologia            | Utilização                           |
-| :-------------------- | :----------------------------------- |
-| **Java 17**           | Linguagem principal                  |
-| **Spring Boot 3**     | Framework principal                  |
-| **Spring Web**        | Construção da API RESTful            |
-| **Spring Security**   | Segurança da aplicação               |
-| **JWT**               | Autenticação baseada em tokens       |
-| **Spring Data JPA**   | Persistência dos dados               |
-| **Hibernate**         | Mapeamento objeto-relacional         |
-| **Bean Validation**   | Validação dos dados                  |
-| **Springdoc OpenAPI** | Documentação da API                  |
-| **Swagger UI**        | Interface para documentação e testes |
-| **Maven**             | Gerenciamento do projeto             |
-
-## 🗄️ Banco de Dados
-
-| Profile | Banco                  | Finalidade                          |
-| :------ | :--------------------- | :---------------------------------- |
-| `dev`   | **H2 Database**        | Desenvolvimento e testes em memória |
-| `prod`  | **MySQL / PostgreSQL** | Persistência relacional em produção |
-
----
-
-# 🏗️ Arquitetura
-
-A aplicação segue uma arquitetura organizada em camadas, separando as responsabilidades de cada parte do sistema.
+A estrutura principal identificada no código é organizada em:
 
 ```text
-┌─────────────────────────────┐
-│     Controller / Security   │
-│        API REST + JWT       │
-└──────────────┬──────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│           Service           │
-│      Regras de negócio      │
-└──────────────┬──────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│         Repository          │
-│       Acesso aos dados      │
-└──────────────┬──────────────┘
-               │
-               ▼
-┌─────────────────────────────┐
-│          Database           │
-│        H2 / MySQL           │
-└─────────────────────────────┘
-```
+src/
+└── main/
+    ├── java/
+    │   └── demo01/
+    │       ├── controller/
+    │       ├── dto/
+    │       ├── exception/
+    │       ├── model/
+    │       ├── repository/
+    │       ├── security/
+    │       └── service/
+    │
+    └── resources/
+        ├── application.properties
+        └── application-*.properties
 
-O projeto também utiliza **DTOs (Data Transfer Objects)** para separar os dados de entrada e saída da API das entidades utilizadas na persistência.
-
----
-
-# 📚 Documentação
-
-A documentação complementar do projeto está organizada na pasta:
-
-```text
 Docs/
-```
 
-Atualmente, estão disponíveis os seguintes documentos:
-
-| Documento                                                        | Descrição                                                         |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------- |
-| [`Docs/PRD.md`](Docs/PRD.md)                                     | Documento de Requisitos do Produto                                |
-| [`Docs/arquitetura-e-pacotes.md`](Docs/arquitetura-e-pacotes.md) | Detalhamento da arquitetura, pacotes, classes e validações        |
-| [`Docs/relatorio-testes-dto.md`](Docs/relatorio-testes-dto.md)   | Relatório dos testes de DTOs, validações e tratamento de exceções |
-
----
-
-# 📐 Diagrama de Casos de Uso
-
-```mermaid
-flowchart LR
-
-    MEI(["👤 MEI / Dono"])
-    VEND(["👤 Vendedor"])
-
-    UC_Login("Fazer Login no Sistema")
-    UC_Itens("Gerenciar Itens / Estoque")
-    UC_Clientes("Gerenciar Clientes")
-    UC_Venda("Registrar Venda / PDV")
-    UC_Cancelar("Cancelar Venda / Estorno")
-    UC_Faturamento("Consultar Faturamento MEI")
-    UC_Consulta("Consultar Saldo de Estoque")
-
-    VEND --> UC_Login
-    VEND --> UC_Clientes
-    VEND --> UC_Consulta
-    VEND --> UC_Venda
-
-    MEI --> UC_Login
-    MEI --> UC_Itens
-    MEI --> UC_Clientes
-    MEI --> UC_Consulta
-    MEI --> UC_Venda
-    MEI --> UC_Cancelar
-    MEI --> UC_Faturamento
+mvnw
+mvnw.cmd
+pom.xml
+README.md
 ```
 
 ---
 
-# 🧩 Diagrama de Classes
+## 🧱 Entidades
+
+### `Usuario`
+
+Representa os usuários do sistema.
+
+Principais dados identificados:
+
+- `id`;
+- `nome`;
+- `email`;
+- `senha`.
+
+A entidade atualmente não possui um campo de perfil/role funcional relacionado à autorização.
+
+### `Cliente`
+
+Representa os clientes cadastrados.
+
+Principais dados:
+
+- `id`;
+- `nome`;
+- `cpfCnpj`;
+- `telefone`;
+- `email`.
+
+### `Item`
+
+Representa produtos/itens controlados pelo estoque.
+
+Principais dados:
+
+- `id`;
+- `nome`;
+- `sku`;
+- `precoVenda`;
+- `custo`;
+- `qtdEstoque`;
+- `ativo`;
+- `version`.
+
+O atributo `version` utiliza `@Version` para controle de concorrência otimista pelo JPA.
+
+### `Venda`
+
+Representa uma venda registrada.
+
+Principais dados:
+
+- `id`;
+- `dataHora`;
+- `valorTotal`;
+- `status`;
+- `cliente`;
+- itens da venda.
+
+### `ItemVenda`
+
+Representa cada item incluído em uma venda.
+
+Principais dados:
+
+- `id`;
+- `quantidade`;
+- `precoVendido`;
+- `custoNoMomentoDaVenda`;
+- `subTotal`.
+
+---
+
+## 🔗 Relacionamentos do domínio
 
 ```mermaid
 classDiagram
-
     class Usuario {
         +Long id
-        +String username
-        +String password
-        +Role role
+        +String nome
+        +String email
+        +String senha
     }
 
     class Cliente {
         +Long id
         +String nome
         +String cpfCnpj
-        +String email
         +String telefone
+        +String email
     }
 
     class Item {
         +Long id
         +String nome
         +String sku
-        +BigDecimal precoVenda
-        +BigDecimal custo
+        +Double precoVenda
+        +Double custo
         +Integer qtdEstoque
+        +Boolean ativo
         +Long version
+        +abaterEstoque()
+        +devolverEstoque()
     }
 
     class Venda {
         +Long id
-        +LocalDateTime dataHora
-        +BigDecimal valorTotal
-        +StatusVenda status
+        +String dataHora
+        +Double valorTotal
+        +String status
+        +calcularTotal()
     }
 
     class ItemVenda {
         +Long id
         +Integer quantidade
-        +BigDecimal precoVendido
-        +BigDecimal subTotal
+        +Double precoVendido
+        +Double custoNoMomentoDaVenda
+        +Double subTotal
     }
 
-    Usuario "1" -- "*" Venda : registra
-    Cliente "1" -- "*" Venda : realiza
-    Venda "1" *-- "*" ItemVenda : possui
-    ItemVenda "*" -- "1" Item : referente
+    Cliente "0..1" -- "*" Venda
+    Venda "1" *-- "*" ItemVenda
+    ItemVenda "*" -- "1" Item
 ```
+
+> Não existe, no código atual, uma relação entre `Usuario` e `Venda` para identificar o vendedor responsável pela operação.
 
 ---
 
-# 📈 Status Atual do MVP
+## 🌐 Endpoints
 
-O MVP encontra-se **100% concluído**, de acordo com o estado informado para o projeto.
+### Auth
 
-| Área                                  |   Situação  |
-| :------------------------------------ | :---------: |
-| 🔐 Autenticação / JWT e Segurança     | ✅ Concluído |
-| 📦 Gestão de Itens / Produtos         | ✅ Concluído |
-| 👥 Gestão de Clientes                 | ✅ Concluído |
-| 🛒 Registro de Vendas / PDV           | ✅ Concluído |
-| 🔄 Cancelamento com Estorno           | ✅ Concluído |
-| 💰 Controle de Teto / Faturamento MEI | ✅ Concluído |
-| ✅ Validação de DTOs                   | ✅ Concluído |
-| ⚠️ Tratamento Global de Erros         | ✅ Concluído |
+| Método | Endpoint | Descrição |
+| :---: | :--- | :--- |
+| `POST` | `/api/auth/registrar` | Registra usuário e retorna token |
+| `POST` | `/api/auth/login` | Realiza login e retorna token |
 
-### Visão geral
+### Clientes
+
+| Método | Endpoint | Descrição |
+| :---: | :--- | :--- |
+| `POST` | `/api/clientes` | Cadastra cliente |
+| `GET` | `/api/clientes` | Lista clientes |
+| `GET` | `/api/clientes/{id}` | Busca cliente por ID |
+
+### Itens
+
+| Método | Endpoint | Descrição |
+| :---: | :--- | :--- |
+| `POST` | `/api/itens` | Cadastra item |
+| `GET` | `/api/itens` | Lista itens ativos |
+| `GET` | `/api/itens/{id}` | Consulta item |
+| `PUT` | `/api/itens/{id}` | Atualiza item e estoque |
+| `DELETE` | `/api/itens/{id}` | Desativa item logicamente |
+
+### Vendas
+
+| Método | Endpoint | Descrição |
+| :---: | :--- | :--- |
+| `POST` | `/api/vendas` | Registra venda |
+| `GET` | `/api/vendas` | Lista vendas |
+| `PUT` | `/api/vendas/{id}/cancelar` | Cancela venda e estorna estoque |
+| `GET` | `/api/vendas/faturamento?ano={ano}&mes={mes}` | Consulta faturamento |
+| `GET` | `/api/vendas/{id}/recibo` | Gera recibo em texto |
+
+> Os endpoints acima correspondem ao código analisado. Rotas documentadas anteriormente, mas não encontradas no projeto, não foram incluídas como se estivessem implementadas.
+
+---
+
+## 🔐 Segurança
+
+A API utiliza **Spring Security** com autenticação baseada em **JWT**.
+
+### Funcionamento atual
+
+- autenticação stateless;
+- token JWT com e-mail como `subject`;
+- expiração padrão configurada no serviço JWT;
+- filtro para leitura do `Bearer Token`;
+- validação de assinatura e expiração;
+- senha armazenada com BCrypt;
+- `/api/auth/**` liberado para autenticação/registro;
+- demais rotas exigem autenticação.
+
+### Limitação atual
+
+A autorização por perfil ainda não está implementada. Não existem authorities aplicadas nem regras específicas por role nos endpoints.
+
+---
+
+## ✅ Validação de dados
+
+A aplicação utiliza Bean Validation em DTOs e endpoints.
+
+Annotations encontradas no projeto incluem:
+
+```java
+@NotBlank
+@NotNull
+@NotEmpty
+@Positive
+@Min
+@Email
+@Pattern
+@Valid
+```
+
+O tratamento global de erros utiliza:
+
+```java
+@RestControllerAdvice
+```
+
+e a exceção de negócio:
+
+```java
+RegraNegocioException
+```
+
+Também existe uma estrutura de resposta de erro denominada `ErroResposta`.
+
+---
+
+## 📦 Regras de negócio importantes
+
+### Controle de estoque
+
+Durante o registro de uma venda:
+
+1. o item precisa existir e estar ativo;
+2. a quantidade solicitada é comparada com o estoque atual;
+3. a venda é recusada quando não há saldo suficiente;
+4. o estoque é baixado automaticamente;
+5. o preço e o custo do item são registrados no momento da venda.
+
+### Cancelamento de venda
+
+Ao cancelar uma venda:
+
+1. uma venda já cancelada não pode ser cancelada novamente;
+2. os itens vendidos retornam ao estoque;
+3. o status é alterado para `CANCELADA`;
+4. a operação ocorre dentro de uma transação.
+
+### Concorrência
+
+A entidade `Item` possui:
+
+```java
+@Version
+```
+
+Esse mecanismo permite ao JPA detectar alterações concorrentes no registro do item.
+
+Ainda não existe um tratamento específico no projeto para transformar um conflito de concorrência em uma resposta HTTP `409 Conflict`.
+
+---
+
+## 💰 Fluxo de uma venda
+
+O fluxo atual de registro de venda pode ser representado assim:
+
+```mermaid
+flowchart TD
+    A[Cliente envia POST /api/vendas] --> B[Spring Security]
+    B --> C[VendaController]
+    C --> D[Validação do VendaRequestDTO]
+    D --> E[VendaService]
+    E --> F[Buscar cliente, se informado]
+    F --> G[Buscar itens]
+    G --> H{Estoque suficiente?}
+    H -- Não --> I[RegraNegocioException]
+    H -- Sim --> J[Baixar estoque]
+    J --> K[Criar ItemVenda]
+    K --> L[Calcular subtotal e total]
+    L --> M[Salvar venda]
+    M --> N[Retornar HTTP 201]
+```
+
+O fluxo é transacional por meio de `@Transactional` no serviço responsável pela venda.
+
+---
+
+## 🗄️ Banco de dados
+
+O projeto utiliza atualmente **PostgreSQL** como banco de dados.
+
+A persistência é realizada por meio de:
+
+- Spring Data JPA;
+- Hibernate;
+- entidades JPA;
+- repositories.
+
+### Configuração por ambiente
+
+As configurações do banco estão nos arquivos de configuração do Spring.
+
+> As credenciais do banco devem ser mantidas fora do código-fonte versionado, preferencialmente por variáveis de ambiente ou mecanismos de configuração apropriados para cada ambiente.
+
+---
+
+## 🧪 Testes
+
+O código atualmente possui uma classe de teste automatizado:
 
 ```text
-MVP — 100% CONCLUÍDO
-
-🔐 Autenticação / Segurança       ████████████████████ 100%
-📦 Itens / Produtos               ████████████████████ 100%
-👥 Clientes                       ████████████████████ 100%
-🛒 Vendas / PDV                   ████████████████████ 100%
-🔄 Cancelamento / Estorno         ████████████████████ 100%
-💰 Teto / Faturamento MEI         ████████████████████ 100%
-✅ Validação de DTOs              ████████████████████ 100%
-⚠️ Tratamento de Exceções         ████████████████████ 100%
+Demo01ApplicationTests.java
 ```
 
----
+O teste existente verifica o carregamento do contexto da aplicação por meio de `contextLoads()`.
 
-# 🔮 Próximos Passos
+Durante a análise do projeto, a suíte foi executada com sucesso, porém esse teste **não cobre as regras de negócio** de vendas, estoque, segurança, validações ou concorrência.
 
-Com o MVP concluído, o projeto pode evoluir para uma segunda fase com funcionalidades como:
+### Próxima evolução de testes
 
-1. 🧾 Emissão de NF-e;
-2. 🔗 Integração ou simulação de integração com serviços da SEFAZ;
-3. 🚚 Controle de entregas e logística;
-4. 💰 Módulo financeiro avançado;
-5. 💳 Contas a pagar;
-6. 📦 Gestão de fornecedores.
+É recomendável ampliar a cobertura com testes para:
 
----
-
-# 🎓 Projeto Acadêmico
-
-O **projeto_SistemaMEI** foi desenvolvido para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
-
-O projeto demonstra a aplicação prática de conceitos relacionados a:
-
-* Desenvolvimento de APIs RESTful;
-* Spring Boot;
-* Spring Security;
-* Autenticação JWT;
-* Controle de acesso baseado em funções;
-* Persistência com JPA/Hibernate;
-* Bean Validation;
-* DTOs;
-* Tratamento global de exceções;
-* Regras de negócio;
-* Controle de estoque;
-* Desenvolvimento de sistemas corporativos.
+- autenticação;
+- autorização;
+- validações dos DTOs;
+- cadastro e busca de clientes;
+- operações de itens;
+- registro de vendas;
+- estoque insuficiente;
+- cancelamento e estorno;
+- concorrência com `@Version`;
+- tratamento de exceções.
 
 ---
 
-## 📌 Resumo do Projeto
+## 📚 Documentação
 
-```text
-                    projeto_SistemaMEI
-                           │
-                           ▼
-                     Java 17
-                           │
-                           ▼
-                    Spring Boot 3
-                           │
-          ┌────────────────┼────────────────┐
-          ▼                ▼                ▼
-     Spring Web       Spring Security     JPA
-          │                │                │
-          ▼                ▼                ▼
-       REST API           JWT           Hibernate
-          │
-          ▼
-     Bean Validation
-          │
-          ▼
-     H2 / MySQL / PostgreSQL
-```
+O projeto possui documentação complementar na pasta `Docs`.
+
+Entre os materiais estão documentos relacionados a:
+
+- requisitos do produto;
+- arquitetura;
+- fundamentos do projeto;
+- testes e validações.
+
+O README deve ser utilizado como visão geral do repositório, enquanto os documentos da pasta `Docs` podem detalhar decisões e funcionalidades específicas.
 
 ---
 
-### 📍 Status
+## 🔎 Estado atual do projeto
 
-> 🟢 **MVP 100% CONCLUÍDO**
+### Implementado
 
-**Versão:** `1.0.0`
+- API REST em Spring Boot;
+- arquitetura em camadas;
+- autenticação JWT;
+- BCrypt;
+- cadastro e consulta de clientes;
+- operações de itens;
+- controle de estoque nas vendas;
+- registro de vendas;
+- cancelamento e estorno;
+- consulta de faturamento;
+- recibo em texto;
+- Bean Validation;
+- tratamento global de algumas exceções;
+- persistência com JPA;
+- PostgreSQL.
 
-**Projeto:** `projeto_SistemaMEI`
+### Parcialmente implementado
 
-**Disciplinas:** Sistemas Corporativos e Sistemas Web
+- autorização por perfil;
+- CRUD completo de clientes;
+- regras de validação de alguns campos;
+- associação do vendedor à venda;
+- recibo com todos os dados previstos na documentação;
+- fluxo de caixa;
+- tratamento completo de erros HTTP;
+- tratamento específico de conflitos de concorrência;
+- testes automatizados das regras de negócio.
+
+### Planejado para evolução
+
+- RBAC completo entre MEI e Vendedor;
+- atualização e exclusão de clientes;
+- gestão de usuários;
+- fluxo de caixa completo;
+- funcionalidades financeiras avançadas;
+- fornecedores;
+- logística e entregas;
+- emissão/simulação de NF-e;
+- documentação interativa com OpenAPI/Swagger;
+- ampliação da suíte de testes.
+
+---
+
+## 🛣️ Próximas etapas
+
+A evolução natural do projeto pode seguir esta ordem:
+
+1. finalizar autorização por perfil;
+2. alinhar documentação e endpoints ao comportamento real da API;
+3. completar as operações de clientes e usuários;
+4. associar o vendedor autenticado às vendas;
+5. fortalecer tratamento de exceções e conflitos;
+6. ampliar testes automatizados;
+7. evoluir o módulo financeiro;
+8. adicionar funcionalidades logísticas e fiscais futuras.
+
+---
+
+## 🎓 Contexto acadêmico
+
+Projeto desenvolvido em **Java com Spring Boot**, relacionado às disciplinas de:
+
+- **Sistemas Corporativos**;
+- **Sistemas Web**.
+
+O sistema foi estruturado com foco em aplicação prática de conceitos de desenvolvimento de APIs REST, arquitetura em camadas, persistência de dados, validação, segurança e regras de negócio.
+
+---
+
+## 👨‍💻 Tecnologias
+
+| Tecnologia | Utilização |
+| :--- | :--- |
+| **Java 17** | Linguagem e plataforma principal configurada no projeto |
+| **Spring Boot 3.2.5** | Framework principal |
+| **Spring Web** | API REST |
+| **Spring Security** | Segurança e autenticação |
+| **JJWT 0.11.5** | JWT |
+| **Spring Data JPA** | Persistência |
+| **Hibernate** | ORM |
+| **Bean Validation** | Validação de dados |
+| **BCrypt** | Hash de senhas |
+| **PostgreSQL** | Banco de dados |
+| **Maven** | Gerenciamento e build |
+| **Lombok** | Redução de código repetitivo em algumas classes |
+
+---
+
+## 📄 Licença
+
+Consulte o arquivo `LICENSE` deste repositório para obter as informações de licença do projeto.
