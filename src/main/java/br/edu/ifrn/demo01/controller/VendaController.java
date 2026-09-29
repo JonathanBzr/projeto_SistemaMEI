@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,21 +22,25 @@ public class VendaController {
     private VendaService vendaService;
 
     @PostMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<VendaResponseDTO> registrarVenda(@Valid @RequestBody VendaRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto));
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<List<VendaResponseDTO>> listarTodas() {
         return ResponseEntity.ok(vendaService.listarTodas());
     }
 
     @PutMapping("/{id}/cancelar")
+    @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<VendaResponseDTO> cancelarVenda(@PathVariable Long id) {
         return ResponseEntity.ok(vendaService.cancelarVenda(id));
     }
 
     @GetMapping("/faturamento")
+    @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<FaturamentoResponseDTO> obterFaturamento(
             @RequestParam int ano,
             @RequestParam(required = false) Integer mes) {
@@ -43,6 +48,7 @@ public class VendaController {
     }
 
     @GetMapping(value = "/{id}/recibo", produces = MediaType.TEXT_PLAIN_VALUE)
+    @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<String> emitirRecibo(@PathVariable Long id) {
         return ResponseEntity.ok(vendaService.gerarRecibo(id));
     }

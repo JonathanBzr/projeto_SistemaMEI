@@ -19,6 +19,10 @@ public class Usuario {
     @Column(nullable = false)
     private String nome;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(32) default 'ROLE_VENDEDOR'")
+    private Role role = Role.ROLE_VENDEDOR;
+
     public Usuario() {}
 
     public Usuario(String nome, String email, String senha) {
@@ -57,5 +61,13 @@ public class Usuario {
 
     public void setNome(String nome) {
         this.nome = nome;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 }

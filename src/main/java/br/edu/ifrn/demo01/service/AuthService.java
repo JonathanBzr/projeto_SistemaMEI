@@ -4,6 +4,7 @@ import br.edu.ifrn.demo01.dto.LoginRequestDTO;
 import br.edu.ifrn.demo01.dto.RegisterRequestDTO;
 import br.edu.ifrn.demo01.dto.TokenResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
+import br.edu.ifrn.demo01.model.Role;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.repository.UsuarioRepository;
 import br.edu.ifrn.demo01.security.JwtService;
@@ -32,10 +33,11 @@ public class AuthService {
         usuario.setNome(dto.nome());
         usuario.setEmail(dto.email());
         usuario.setSenha(passwordEncoder.encode(dto.senha()));
+        usuario.setRole(Role.ROLE_VENDEDOR);
 
         usuarioRepository.save(usuario);
 
-        String token = jwtService.gerarToken(usuario.getEmail());
+        String token = jwtService.gerarToken(usuario.getEmail(), usuario.getRole());
         return new TokenResponseDTO(token);
     }
 
@@ -47,7 +49,7 @@ public class AuthService {
             throw new RegraNegocioException("Credenciais inválidas.");
         }
 
-        String token = jwtService.gerarToken(usuario.getEmail());
+        String token = jwtService.gerarToken(usuario.getEmail(), usuario.getRole());
         return new TokenResponseDTO(token);
     }
 }
