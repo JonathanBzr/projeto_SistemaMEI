@@ -509,6 +509,22 @@ As configurações do banco estão nos arquivos de configuração do Spring.
 
 > As credenciais do banco devem ser mantidas fora do código-fonte versionado, preferencialmente por variáveis de ambiente ou mecanismos de configuração apropriados para cada ambiente.
 
+O profile `dev` é o padrão e conecta ao banco local `sistema_mei`. A URL padrão
+pode ser sobrescrita pelas variáveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
+Em PowerShell, configure-as antes de iniciar a aplicação:
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/sistema_mei"
+$env:DB_USERNAME = "postgres"
+$env:DB_PASSWORD = "<senha-local>"
+.\mvnw.cmd spring-boot:run
+```
+
+O profile `prod` também usa PostgreSQL e exige as três variáveis, sem valores
+de credenciais definidos nos arquivos versionados. H2 está restrito ao profile
+`test`, usado pela suíte automatizada; não é o banco de desenvolvimento. Em
+`dev`, `ddl-auto=update` atualiza o esquema local conforme as entidades JPA.
+
 ---
 
 ## 🧪 Testes

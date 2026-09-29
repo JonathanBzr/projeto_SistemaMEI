@@ -4,7 +4,7 @@
 
 **Status:** `MVP CONCLUÍDO`
 **Versão da documentação:** `2.0`
-**Tecnologias principais:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA, Hibernate, Bean Validation, H2 e MySQL/PostgreSQL.
+**Tecnologias principais:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA, Hibernate, Bean Validation e PostgreSQL. H2 é utilizado somente nos testes automatizados.
 
 ---
 
@@ -332,10 +332,11 @@ Cada item incluído em uma venda deve possuir quantidade mínima de `1`.
 
 ## 7.2. Banco de Dados
 
-| Profile | Banco              | Finalidade               |
-| ------- | ------------------ | ------------------------ |
-| `dev`   | H2 Database        | Desenvolvimento e testes |
-| `prod`  | MySQL / PostgreSQL | Persistência relacional  |
+| Profile | Banco       | Finalidade                            |
+| ------- | ----------- | ------------------------------------- |
+| `dev`   | PostgreSQL  | Desenvolvimento local                |
+| `test`  | H2 Database | Testes automatizados em memória       |
+| `prod`  | PostgreSQL  | Persistência configurada pelo ambiente |
 
 > A configuração efetivamente utilizada em produção deve ser definida pelo ambiente final do projeto.
 
@@ -384,7 +385,7 @@ A aplicação utiliza uma arquitetura organizada em camadas.
                                ▼
                     ┌─────────────────────┐
                     │    Banco de Dados   │
-                    │     H2 / MySQL      │
+                    │ PostgreSQL / H2(test)│
                     └─────────────────────┘
 ```
 
@@ -1333,7 +1334,7 @@ Este capítulo registra a execução dos testes relacionados a:
 | ---------- | ------------------ |
 | Ferramenta | Thunder Client     |
 | IDE        | Visual Studio Code |
-| Banco      | H2 Database        |
+| Banco      | H2 Database (profile `test`) |
 | Servidor   | Spring Boot        |
 | Porta      | `8080`             |
 

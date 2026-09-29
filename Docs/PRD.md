@@ -5,7 +5,7 @@
 **Status do Projeto:** `MVP CONCLUÍDO`
 **Versão:** `1.1.0`
 **Data da Última Atualização:** Setembro de 2026
-**Tecnologias Base:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA, H2 Database e MySQL
+**Tecnologias Base:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA e PostgreSQL. H2 é reservado aos testes automatizados.
 
 ---
 
@@ -637,21 +637,26 @@ Responsável pela padronização das respostas de erro.
 
 ## Banco de Dados
 
-### Desenvolvimento e testes
+### Desenvolvimento
 
-**H2 Database**
+**PostgreSQL**
 
 Utilizado para:
 
-* testes;
-* desenvolvimento;
-* execução rápida da aplicação.
+* desenvolvimento local;
+* persistência durante a execução da aplicação.
+
+### Testes automatizados
+
+**H2 Database**
+
+Banco em memória isolado do profile de desenvolvimento.
 
 ### Produção
 
-**MySQL**
+**PostgreSQL**
 
-Utilizado para persistência permanente dos dados.
+Endereço e credenciais fornecidos por variáveis de ambiente.
 
 ---
 
@@ -662,14 +667,21 @@ O sistema deve possuir configurações específicas por ambiente.
 ### Profile `dev`
 
 ```text
-Banco: H2
-Objetivo: desenvolvimento e testes
+Banco: PostgreSQL
+Objetivo: desenvolvimento local
+```
+
+### Profile `test`
+
+```text
+Banco: H2 em memória
+Objetivo: testes automatizados isolados
 ```
 
 ### Profile `prod`
 
 ```text
-Banco: MySQL
+Banco: PostgreSQL
 Objetivo: produção
 ```
 
