@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema MEI — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="app-page">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">⚡</div>
+      <span class="sidebar-title">Sistema MEI</span>
+      <button class="sidebar-close" id="sidebar-close" onclick="toggleSidebar()" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-section="home" onclick="showSection('home', this)">
+        <span class="nav-icon">🏠</span><span class="nav-label">Início</span>
+      </a>
+      <a href="#" class="nav-item" data-section="pdv" onclick="showSection('pdv', this)">
+        <span class="nav-icon">🛒</span><span class="nav-label">Frente de Caixa</span>
+      </a>
+      <a href="#" class="nav-item" data-section="vendas" onclick="showSection('vendas', this)" id="nav-vendas">
+        <span class="nav-icon">📋</span><span class="nav-label">Vendas</span>
+      </a>
+      <a href="#" class="nav-item" data-section="itens" onclick="showSection('itens', this)" id="nav-itens">
+        <span class="nav-icon">📦</span><span class="nav-label">Produtos</span>
+      </a>
+      <a href="#" class="nav-item" data-section="clientes" onclick="showSection('clientes', this)">
+        <span class="nav-icon">👥</span><span class="nav-label">Clientes</span>
+      </a>
+      <a href="#" class="nav-item" data-section="faturamento" onclick="showSection('faturamento', this)" id="nav-faturamento">
+        <span class="nav-icon">📊</span><span class="nav-label">Faturamento</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info" id="user-info">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-details">
+          <span class="user-name" id="user-name">Carregando...</span>
+          <span class="user-role" id="user-role">—</span>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="handleLogout()" title="Sair">⬅ Sair</button>
+    </div>
+  </aside>
+
+  <!-- Overlay sidebar mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="topbar">
+      <button class="burger" onclick="toggleSidebar()" aria-label="Abrir menu">☰</button>
+      <h2 class="page-title" id="page-title">Início</h2>
+      <div class="topbar-right">
+        <div class="toast-container" id="toast-container"></div>
+      </div>
+    </header>
+
+    <!-- ==================== SEÇÃO: HOME ==================== -->
+    <section id="section-home" class="section active">
+      <div class="welcome-banner">
+        <div>
+          <h2 id="welcome-msg">Olá! 👋</h2>
+          <p>Aqui está um resumo rápido do seu negócio hoje.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card" onclick="showSection('vendas', document.querySelector('[data-section=vendas]'))">
+          <div class="stat-icon">📋</div>
+          <div class="stat-body">
+            <span class="stat-label">Vendas hoje</span>
+            <span class="stat-value" id="stat-vendas-hoje">—</span>
+          </div>
+        </div>
+        <div class="stat-card" onclick="showSection('faturamento', document.querySelector('[data-section=faturamento]'))">
+          <div class="stat-icon">💰</div>
+          <div class="stat-body">
+            <span class="stat-label">Faturamento do mês</span>
+            <span class="stat-value" id="stat-fat-mes">—</span>
+          </div>
+        </div>
+        <div class="stat-card" onclick="showSection('itens', document.querySelector('[data-section=itens]'))">
+          <div class="stat-icon">📦</div>
+          <div class="stat-body">
+            <span class="stat-label">Produtos ativos</span>
+            <span class="stat-value" id="stat-produtos">—</span>
+          </div>
+        </div>
+        <div class="stat-card" onclick="showSection('clientes', document.querySelector('[data-section=clientes]'))">
+          <div class="stat-icon">👥</div>
+          <div class="stat-body">
+            <span class="stat-label">Clientes cadastrados</span>
+            <span class="stat-value" id="stat-clientes">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atalhos rápidos -->
+      <h3 class="section-subtitle">Ações rápidas</h3>
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="showSection('pdv', document.querySelector('[data-section=pdv]'))">
+          <span>🛒</span> Nova venda
+        </button>
+        <button class="quick-btn" id="qb-produto" onclick="showSection('itens', document.querySelector('[data-section=itens]'))">
+          <span>➕</span> Novo produto
+        </button>
+        <button class="quick-btn" onclick="showSection('clientes', document.querySelector('[data-section=clientes]'))">
+          <span>👤</span> Novo cliente
+        </button>
+        <button class="quick-btn" id="qb-faturamento" onclick="showSection('faturamento', document.querySelector('[data-section=faturamento]'))">
+          <span>📊</span> Ver faturamento
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: PDV ==================== -->
+    <section id="section-pdv" class="section">
+      <div class="section-toolbar">
+        <h3>Frente de Caixa</h3>
+      </div>
+
+      <div class="pdv-layout">
+        <!-- Painel esquerdo: busca + carrinho -->
+        <div class="pdv-cart-panel">
+          <div class="field">
+            <label>Cliente (opcional)</label>
+            <div class="search-wrap">
+              <input type="text" id="pdv-cliente-search" placeholder="Buscar por nome ou CPF/CNPJ..."
+                     oninput="searchClientesPdv(this.value)" autocomplete="off" />
+              <div class="search-dropdown hidden" id="pdv-cliente-dropdown"></div>
+            </div>
+            <div class="selected-cliente hidden" id="pdv-cliente-selected">
+              <span id="pdv-cliente-nome">—</span>
+              <button type="button" class="btn-chip-remove" onclick="clearClientePdv()">✕</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Adicionar produto</label>
+            <div class="search-wrap">
+              <input type="text" id="pdv-item-search" placeholder="Buscar por nome ou SKU..."
+                     oninput="searchItensPdv(this.value)" autocomplete="off" />
+              <div class="search-dropdown hidden" id="pdv-item-dropdown"></div>
+            </div>
+          </div>
+
+          <div class="cart-box">
+            <div class="cart-empty" id="cart-empty">
+              <span>🛒</span>
+              <p>Nenhum item adicionado</p>
+            </div>
+            <table class="cart-table hidden" id="cart-table">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Qtd</th>
+                  <th>Preço</th>
+                  <th>Subtotal</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="cart-body"></tbody>
+            </table>
+          </div>
+
+          <div class="cart-footer">
+            <div class="cart-total">
+              <span>Total</span>
+              <strong id="cart-total">R$ 0,00</strong>
+            </div>
+            <button class="btn btn-success btn-block" id="btn-finalizar-venda" onclick="finalizarVenda()" disabled>
+              ✅ Finalizar venda
+            </button>
+          </div>
+        </div>
+
+        <!-- Painel direito: grade de produtos rápidos -->
+        <div class="pdv-grid-panel">
+          <div class="field">
+            <input type="text" id="pdv-grid-search" placeholder="🔍 Filtrar produtos..." oninput="filterPdvGrid(this.value)" />
+          </div>
+          <div class="pdv-product-grid" id="pdv-product-grid">
+            <div class="loading-state">Carregando produtos...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: VENDAS ==================== -->
+    <section id="section-vendas" class="section">
+      <div class="section-toolbar">
+        <h3>Histórico de Vendas</h3>
+        <div class="toolbar-filters">
+          <select id="vendas-filter-status" onchange="applyVendasFilter()">
+            <option value="">Todos os status</option>
+            <option value="REALIZADA">Realizadas</option>
+            <option value="CANCELADA">Canceladas</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="vendas-list" class="card-list">
+        <div class="loading-state">Carregando vendas...</div>
+      </div>
+
+      <!-- Modal detalhe venda -->
+      <div class="modal hidden" id="modal-venda-detalhe">
+        <div class="modal-overlay" onclick="closeModal('modal-venda-detalhe')"></div>
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3>Detalhe da Venda <span id="modal-venda-id"></span></h3>
+            <button class="modal-close" onclick="closeModal('modal-venda-detalhe')">✕</button>
+          </div>
+          <div class="modal-body" id="modal-venda-body"></div>
+          <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal('modal-venda-detalhe')">Fechar</button>
+            <button class="btn btn-danger" id="btn-cancelar-venda" onclick="cancelarVendaAtual()">🚫 Cancelar venda</button>
+            <button class="btn btn-outline" id="btn-ver-recibo" onclick="verReciboAtual()">🧾 Ver recibo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal recibo -->
+      <div class="modal hidden" id="modal-recibo">
+        <div class="modal-overlay" onclick="closeModal('modal-recibo')"></div>
+        <div class="modal-box modal-box-sm">
+          <div class="modal-header">
+            <h3>Recibo</h3>
+            <button class="modal-close" onclick="closeModal('modal-recibo')">✕</button>
+          </div>
+          <div class="modal-body">
+            <pre id="recibo-content" class="recibo-pre"></pre>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal('modal-recibo')">Fechar</button>
+            <button class="btn btn-primary" onclick="printRecibo()">🖨 Imprimir</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: ITENS ==================== -->
+    <section id="section-itens" class="section">
+      <div class="section-toolbar">
+        <h3>Produtos</h3>
+        <div class="toolbar-filters">
+          <input type="text" id="itens-search" placeholder="🔍 Buscar produto..." oninput="filterItens(this.value)" />
+          <button class="btn btn-primary" id="btn-novo-item" onclick="openItemModal()">➕ Novo produto</button>
+        </div>
+      </div>
+
+      <div id="itens-list" class="table-wrap">
+        <div class="loading-state">Carregando produtos...</div>
+      </div>
+
+      <!-- Modal item -->
+      <div class="modal hidden" id="modal-item">
+        <div class="modal-overlay" onclick="closeModal('modal-item')"></div>
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3 id="modal-item-title">Novo produto</h3>
+            <button class="modal-close" onclick="closeModal('modal-item')">✕</button>
+          </div>
+          <form id="form-item" onsubmit="submitItem(event)" class="modal-body">
+            <input type="hidden" id="item-id" />
+            <div class="fields-grid">
+              <div class="field span-2">
+                <label for="item-nome">Nome *</label>
+                <input type="text" id="item-nome" required placeholder="Ex: Teclado Mecânico" />
+              </div>
+              <div class="field">
+                <label for="item-sku">SKU *</label>
+                <input type="text" id="item-sku" required placeholder="Ex: TECL-01" />
+              </div>
+              <div class="field">
+                <label for="item-estoque">Estoque *</label>
+                <input type="number" id="item-estoque" min="0" required placeholder="0" />
+              </div>
+              <div class="field">
+                <label for="item-preco">Preço de venda (R$) *</label>
+                <input type="number" id="item-preco" min="0" step="0.01" required placeholder="0,00" />
+              </div>
+              <div class="field">
+                <label for="item-custo">Custo (R$) *</label>
+                <input type="number" id="item-custo" min="0" step="0.01" required placeholder="0,00" />
+              </div>
+            </div>
+            <div id="item-error" class="alert alert-error hidden"></div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline" onclick="closeModal('modal-item')">Cancelar</button>
+              <button type="submit" class="btn btn-primary" id="btn-save-item">Salvar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: CLIENTES ==================== -->
+    <section id="section-clientes" class="section">
+      <div class="section-toolbar">
+        <h3>Clientes</h3>
+        <div class="toolbar-filters">
+          <input type="text" id="clientes-search" placeholder="🔍 Buscar cliente..." oninput="filterClientes(this.value)" />
+          <button class="btn btn-primary" onclick="openClienteModal()">➕ Novo cliente</button>
+        </div>
+      </div>
+
+      <div id="clientes-list" class="table-wrap">
+        <div class="loading-state">Carregando clientes...</div>
+      </div>
+
+      <!-- Modal cliente -->
+      <div class="modal hidden" id="modal-cliente">
+        <div class="modal-overlay" onclick="closeModal('modal-cliente')"></div>
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3 id="modal-cliente-title">Novo cliente</h3>
+            <button class="modal-close" onclick="closeModal('modal-cliente')">✕</button>
+          </div>
+          <form id="form-cliente" onsubmit="submitCliente(event)" class="modal-body">
+            <div class="fields-grid">
+              <div class="field span-2">
+                <label for="cliente-nome">Nome *</label>
+                <input type="text" id="cliente-nome" required placeholder="Nome completo" />
+              </div>
+              <div class="field span-2">
+                <label for="cliente-cpfcnpj">CPF / CNPJ *</label>
+                <input type="text" id="cliente-cpfcnpj" required placeholder="Somente números (11 ou 14 dígitos)" maxlength="14" />
+              </div>
+              <div class="field">
+                <label for="cliente-telefone">Telefone</label>
+                <input type="text" id="cliente-telefone" placeholder="(84) 90000-0000" />
+              </div>
+              <div class="field">
+                <label for="cliente-email">E-mail</label>
+                <input type="email" id="cliente-email" placeholder="cliente@email.com" />
+              </div>
+            </div>
+            <div id="cliente-error" class="alert alert-error hidden"></div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline" onclick="closeModal('modal-cliente')">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: FATURAMENTO ==================== -->
+    <section id="section-faturamento" class="section">
+      <div class="section-toolbar">
+        <h3>Faturamento</h3>
+        <div class="toolbar-filters">
+          <select id="fat-ano">
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+          <select id="fat-mes">
+            <option value="">Ano todo</option>
+            <option value="1">Janeiro</option>
+            <option value="2">Fevereiro</option>
+            <option value="3">Março</option>
+            <option value="4">Abril</option>
+            <option value="5">Maio</option>
+            <option value="6">Junho</option>
+            <option value="7">Julho</option>
+            <option value="8">Agosto</option>
+            <option value="9">Setembro</option>
+            <option value="10">Outubro</option>
+            <option value="11">Novembro</option>
+            <option value="12">Dezembro</option>
+          </select>
+          <button class="btn btn-primary" onclick="carregarFaturamento()">🔍 Consultar</button>
+        </div>
+      </div>
+
+      <div id="fat-resultado" class="hidden">
+        <div class="fat-cards">
+          <div class="fat-card fat-card-green">
+            <span class="fat-card-label">Faturamento total</span>
+            <span class="fat-card-value" id="fat-total">—</span>
+          </div>
+          <div class="fat-card fat-card-blue">
+            <span class="fat-card-label">Quantidade de vendas</span>
+            <span class="fat-card-value" id="fat-qtd">—</span>
+          </div>
+          <div class="fat-card fat-card-purple">
+            <span class="fat-card-label">Ticket médio</span>
+            <span class="fat-card-value" id="fat-ticket">—</span>
+          </div>
+        </div>
+
+        <div class="fat-mei-box">
+          <div class="fat-mei-header">
+            <h4>Teto MEI</h4>
+            <span id="fat-limite-label">Limite: —</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="fat-progress-bar" style="width: 0%"></div>
+          </div>
+          <div class="fat-mei-footer">
+            <span id="fat-percent-label">0% utilizado</span>
+            <span id="fat-restante-label">Restante: —</span>
+          </div>
+          <div class="alert alert-warning hidden" id="fat-alerta">
+            ⚠️ Atenção: você está se aproximando do limite anual do MEI!
+          </div>
+        </div>
+      </div>
+
+      <div id="fat-empty" class="empty-state">
+        <span>📊</span>
+        <p>Selecione o período e clique em Consultar</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="auth.js"></script>
+  <script src="itens.js"></script>
+  <script src="clientes.js"></script>
+  <script src="vendas.js"></script>
+  <script src="faturamento.js"></script>
+  <script>
+    // ---- Proteção de rota ----
+    const token = localStorage.getItem('mei_token');
+    if (!token) window.location.href = 'index.html';
+
+    const role = localStorage.getItem('mei_role') || '';
+    const isMei = role === 'ROLE_MEI';
+
+    // Oculta itens restritos para VENDEDOR
+    if (!isMei) {
+      document.getElementById('nav-vendas').style.display = 'none';
+      document.getElementById('nav-faturamento').style.display = 'none';
+      document.getElementById('qb-faturamento').style.display = 'none';
+    }
+
+    // ---- Navegação ----
+    function showSection(id, navEl) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('section-' + id).classList.add('active');
+      if (navEl) navEl.classList.add('active');
+
+      const titles = {
+        home: 'Início', pdv: 'Frente de Caixa', vendas: 'Vendas',
+        itens: 'Produtos', clientes: 'Clientes', faturamento: 'Faturamento'
+      };
+      document.getElementById('page-title').textContent = titles[id] || id;
+
+      // Carrega dados ao entrar na seção
+      if (id === 'home')        loadHomeStats();
+      if (id === 'pdv')         initPdv();
+      if (id === 'vendas')      loadVendas();
+      if (id === 'itens')       loadItens();
+      if (id === 'clientes')    loadClientes();
+      if (id === 'faturamento') initFaturamento();
+
+      // Fecha sidebar no mobile
+      if (window.innerWidth < 768) closeSidebar();
+    }
+
+    // ---- Sidebar ----
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-overlay').classList.toggle('visible');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-overlay').classList.remove('visible');
+    }
+
+    // ---- Modal utilitário ----
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    // ---- Toast ----
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = 'toast toast-' + type;
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => t.classList.add('show'), 10);
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3500);
+    }
+
+    // ---- Info do usuário na sidebar ----
+    function loadUserInfo() {
+      const nome = localStorage.getItem('mei_nome') || 'Usuário';
+      const role = localStorage.getItem('mei_role') || '';
+      document.getElementById('user-name').textContent = nome;
+      document.getElementById('user-role').textContent = role === 'ROLE_MEI' ? 'MEI / Dono' : 'Vendedor';
+      document.getElementById('user-avatar').textContent = nome.charAt(0).toUpperCase();
+      document.getElementById('welcome-msg').textContent = `Olá, ${nome.split(' ')[0]}! 👋`;
+    }
+
+    // ---- Formato moeda ----
+    function moeda(v) {
+      return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // ---- Stats da home ----
+    async function loadHomeStats() {
+      try {
+        const itens = await api('GET', '/api/itens');
+        document.getElementById('stat-produtos').textContent = itens.length;
+      } catch { document.getElementById('stat-produtos').textContent = '—'; }
+
+      try {
+        const clientes = await api('GET', '/api/clientes');
+        document.getElementById('stat-clientes').textContent = clientes.length;
+      } catch { document.getElementById('stat-clientes').textContent = '—'; }
+
+      if (isMei) {
+        try {
+          const vendas = await api('GET', '/api/vendas');
+          const hoje = new Date().toISOString().split('T')[0];
+          const vendasHoje = vendas.filter(v => v.dataHora && v.dataHora.startsWith(hoje) && v.status === 'REALIZADA');
+          document.getElementById('stat-vendas-hoje').textContent = vendasHoje.length;
+        } catch { document.getElementById('stat-vendas-hoje').textContent = '—'; }
+
+        try {
+          const now = new Date();
+          const fat = await api('GET', `/api/vendas/faturamento?ano=${now.getFullYear()}&mes=${now.getMonth() + 1}`);
+          document.getElementById('stat-fat-mes').textContent = moeda(fat.faturamentoTotal || 0);
+        } catch { document.getElementById('stat-fat-mes').textContent = '—'; }
+      } else {
+        document.getElementById('stat-vendas-hoje').textContent = 'N/A';
+        document.getElementById('stat-fat-mes').textContent = 'N/A';
+      }
+    }
+
+    // ---- Init ----
+    loadUserInfo();
+    loadHomeStats();
+  </script>
+</body>
+</html>
