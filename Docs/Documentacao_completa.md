@@ -3,8 +3,8 @@
 > Repositório para o projeto em Java, utilizando Frameworks e Spring Boot para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
 
 **Status:** `MVP CONCLUÍDO`
-**Versão da documentação:** `2.0`
-**Tecnologias principais:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA, Hibernate, Bean Validation e PostgreSQL. H2 é utilizado somente nos testes automatizados.
+**Versão da documentação:** `2.1`
+**Tecnologias principais:** Java 17, Spring Boot 3.2.5, Spring Security, JWT (JJWT 0.11.5), Spring Data JPA, Hibernate, Bean Validation, Lombok e PostgreSQL. H2 é utilizado somente nos testes automatizados.
 
 ---
 
@@ -32,14 +32,10 @@
 20. [Fluxo de Registro de Venda](#20-fluxo-de-registro-de-venda)
 21. [Fluxo de Cancelamento](#21-fluxo-de-cancelamento)
 22. [Principais Endpoints](#22-principais-endpoints)
-23. [Tratamento de Erros](#23-tratamento-de-erros)
-24. [Relatório de Testes](#24-relatório-de-testes)
-25. [Teste 1 — Bean Validation](#25-teste-1--bean-validation)
-26. [Teste 2 — Validação em Cascata](#26-teste-2--validação-em-cascata)
-27. [Teste 3 — Regra de Estoque](#27-teste-3--regra-de-estoque)
-28. [Teste 4 — Cancelamento e Estorno](#28-teste-4--cancelamento-e-estorno)
-29. [Conclusão dos Testes](#29-conclusão-dos-testes)
-30. [Próximas Evoluções](#30-próximas-evoluções)
+23. [Banco de Dados](#23-banco-de-dados)
+24. [Tratamento de Erros](#24-tratamento-de-erros)
+25. [Relatório de Testes](#25-relatório-de-testes)
+26. [Próximas Evoluções](#26-próximas-evoluções)
 
 ---
 
@@ -318,27 +314,35 @@ Cada item incluído em uma venda deve possuir quantidade mínima de `1`.
 | Tecnologia        | Finalidade               |
 | ----------------- | ------------------------ |
 | Java 17           | Linguagem de programação |
-| Spring Boot 3     | Framework principal      |
+| Spring Boot 3.2.5 | Framework principal      |
 | Spring Web        | API REST                 |
 | Spring Security   | Segurança                |
-| JWT               | Autenticação             |
+| JWT (JJWT 0.11.5) | Autenticação             |
 | Spring Data JPA   | Persistência             |
 | Hibernate         | ORM                      |
 | Bean Validation   | Validação de dados       |
-| Springdoc OpenAPI | Documentação da API      |
+| Lombok            | Redução de boilerplate   |
 | Maven             | Gerenciamento do projeto |
 
 ---
 
 ## 7.2. Banco de Dados
 
-| Profile | Banco       | Finalidade                            |
-| ------- | ----------- | ------------------------------------- |
-| `dev`   | PostgreSQL  | Desenvolvimento local                |
-| `test`  | H2 Database | Testes automatizados em memória       |
-| `prod`  | PostgreSQL  | Persistência configurada pelo ambiente |
+| Profile | Banco       | Finalidade                              |
+| ------- | ----------- | --------------------------------------- |
+| `dev`   | PostgreSQL  | Desenvolvimento local                   |
+| `test`  | H2 Database | Testes automatizados em memória         |
+| `prod`  | PostgreSQL  | Persistência configurada pelo ambiente  |
 
-> A configuração efetivamente utilizada em produção deve ser definida pelo ambiente final do projeto.
+O script completo de criação do banco está disponível em `Docs/banco-de-dados.sql`.
+
+Configuração padrão do perfil `dev`:
+
+```
+DB_URL      → jdbc:postgresql://localhost:5432/sistema_mei
+DB_USERNAME → postgres
+DB_PASSWORD → (vazio, configure via variável de ambiente se necessário)
+```
 
 ---
 
@@ -399,18 +403,20 @@ flowchart LR
     MEI(["👤 MEI / Dono"])
     VEND(["👤 Vendedor"])
 
-    UC_Login("Fazer Login no Sistema")
+    UC_Login("Fazer Login")
     UC_Itens("Gerenciar Itens / Estoque")
     UC_Clientes("Gerenciar Clientes")
     UC_Venda("Registrar Venda / PDV")
     UC_Cancelar("Cancelar Venda / Estorno")
     UC_Faturamento("Consultar Faturamento MEI")
     UC_Consulta("Consultar Saldo de Estoque")
+    UC_Recibo("Emitir Recibo")
 
     VEND --> UC_Login
     VEND --> UC_Clientes
     VEND --> UC_Consulta
     VEND --> UC_Venda
+    VEND --> UC_Recibo
 
     MEI --> UC_Login
     MEI --> UC_Itens
@@ -419,6 +425,7 @@ flowchart LR
     MEI --> UC_Venda
     MEI --> UC_Cancelar
     MEI --> UC_Faturamento
+    MEI --> UC_Recibo
 ```
 
 ---
@@ -430,8 +437,9 @@ classDiagram
 
     class Usuario {
         +Long id
-        +String username
-        +String password
+        +String nome
+        +String email
+        +String senha (BCrypt)
         +Role role
     }
 
@@ -439,8 +447,8 @@ classDiagram
         +Long id
         +String nome
         +String cpfCnpj
-        +String email
         +String telefone
+        +String email
     }
 
     class Item {
@@ -450,20 +458,24 @@ classDiagram
         +BigDecimal precoVenda
         +BigDecimal custo
         +Integer qtdEstoque
+        +Boolean ativo
         +Long version
+        +abaterEstoque()
+        +devolverEstoque()
     }
 
     class Venda {
         +Long id
         +LocalDateTime dataHora
         +BigDecimal valorTotal
-        +StatusVenda status
+        +String status
     }
 
     class ItemVenda {
         +Long id
         +Integer quantidade
         +BigDecimal precoVendido
+        +BigDecimal custoNoMomentoDaVenda
         +BigDecimal subTotal
     }
 
@@ -473,18 +485,11 @@ classDiagram
         ROLE_VENDEDOR
     }
 
-    class StatusVenda {
-        <<enumeration>>
-        REALIZADA
-        CANCELADA
-    }
-
     Usuario "1" -- "*" Venda : registra
-    Cliente "1" -- "*" Venda : realiza
+    Cliente "0..1" -- "*" Venda : realiza
     Venda "1" *-- "*" ItemVenda : possui
     ItemVenda "*" -- "1" Item : referente
     Usuario --> Role
-    Venda --> StatusVenda
 ```
 
 ---
@@ -617,17 +622,17 @@ POST /api/auth/login
 
 Responsável por:
 
-* receber credenciais;
+* receber credenciais (e-mail + senha);
 * autenticar o usuário;
 * retornar JWT.
 
 ### Registro
 
 ```http
-POST /api/auth/register
+POST /api/auth/registrar
 ```
 
-Responsável pelo cadastro de usuários, conforme as regras de segurança da aplicação.
+Responsável pelo cadastro de novos usuários (nome, e-mail e senha). Retorna JWT imediatamente após o registro.
 
 ---
 
@@ -637,12 +642,13 @@ Endpoints:
 
 ```http
 POST /api/clientes
-GET /api/clientes
-GET /api/clientes/{id}
-PUT /api/clientes/{id}
+GET  /api/clientes
+GET  /api/clientes/{id}
 ```
 
-Responsável pelas operações relacionadas aos clientes.
+Acesso: `ROLE_MEI` e `ROLE_VENDEDOR` para todos os endpoints.
+
+> O endpoint `PUT /api/clientes/{id}` está documentado na arquitetura mas não está implementado no controller atual.
 
 ---
 
@@ -651,14 +657,16 @@ Responsável pelas operações relacionadas aos clientes.
 Endpoints:
 
 ```http
-POST /api/itens
-GET /api/itens
-PUT /api/itens/{id}
+POST   /api/itens
+GET    /api/itens
+GET    /api/itens/{id}
+PUT    /api/itens/{id}
+DELETE /api/itens/{id}
 ```
 
-Responsável pelo gerenciamento dos produtos/itens.
+`POST` e `PUT` e `DELETE` exigem `ROLE_MEI`. `GET` aceita `ROLE_MEI` e `ROLE_VENDEDOR`.
 
-As requisições de criação e atualização utilizam DTOs validados.
+O `DELETE` realiza **soft-delete**: define o campo `ativo = false` no item, preservando o histórico de vendas. O item deixa de aparecer nas listagens.
 
 ---
 
@@ -668,11 +676,17 @@ Endpoints:
 
 ```http
 POST /api/vendas
-GET /api/vendas
-PUT /api/vendas/{id}/cancelar
+GET  /api/vendas
+PUT  /api/vendas/{id}/cancelar
+GET  /api/vendas/faturamento?ano=&mes=
+GET  /api/vendas/{id}/recibo
 ```
 
-Responsável pelo fluxo de vendas.
+`POST /api/vendas` — acesso: `ROLE_MEI` e `ROLE_VENDEDOR`.
+`GET /api/vendas` — acesso exclusivo: `ROLE_MEI`.
+`PUT /api/vendas/{id}/cancelar` — acesso exclusivo: `ROLE_MEI`.
+`GET /api/vendas/faturamento` — acesso exclusivo: `ROLE_MEI`. Parâmetro `ano` obrigatório, `mes` opcional.
+`GET /api/vendas/{id}/recibo` — acesso: `ROLE_MEI` e `ROLE_VENDEDOR`. Retorna `text/plain`.
 
 ---
 
@@ -686,18 +700,16 @@ Os DTOs são utilizados para controlar os dados que entram e saem da API, evitan
 
 ## 14.1. `ClienteRequestDTO`
 
-Responsável pelos dados recebidos durante o cadastro ou alteração de clientes.
+Responsável pelos dados recebidos durante o cadastro de clientes.
 
-Validações utilizadas incluem:
+Validações:
 
 ```java
-@NotBlank
-@CPF
-@CNPJ
-@Email
+@NotBlank                                          // nome
+@NotBlank @Pattern(regexp = "^(\\d{11}|\\d{14})$") // cpfCnpj: 11 dígitos (CPF) ou 14 dígitos (CNPJ), sem formatação
+String telefone  // opcional
+String email     // opcional
 ```
-
-conforme o tipo de dado e implementação correspondente.
 
 ---
 
@@ -713,20 +725,15 @@ Seu objetivo é evitar exposição desnecessária de atributos internos.
 
 Responsável pelos dados de entrada de produtos.
 
-Validações principais:
+Validações:
 
 ```java
-@NotBlank
-@Positive
-@PositiveOrZero
+@NotBlank                      // nome
+@NotBlank                      // sku (obrigatório e único)
+@NotNull @Min(0) BigDecimal    // precoVenda (≥ 0)
+@NotNull @Min(0) BigDecimal    // custo (≥ 0)
+@NotNull @Min(0) Integer       // qtdEstoque (≥ 0)
 ```
-
-Essas validações impedem, por exemplo:
-
-* nome vazio;
-* preço negativo;
-* custo negativo;
-* estoque negativo.
 
 ---
 
@@ -749,29 +756,25 @@ Pode conter informações como:
 
 Representa os dados necessários para registrar uma venda.
 
-A lista de itens utiliza:
-
 ```java
-@NotEmpty
-@Valid
-```
+Long clienteId    // opcional — venda de balcão sem identificação é permitida
 
-O `@Valid` permite que os objetos internos também sejam validados.
+@NotEmpty @Valid
+List<ItemVendaRequestDTO> itens
+```
 
 ---
 
-## 14.6. `ItemVendaDTO`
+## 14.6. `ItemVendaRequestDTO`
 
 Representa cada item dentro de uma venda.
 
-Validações principais:
+Validações:
 
 ```java
-@NotNull
-@Min(value = 1)
+@NotNull Long itemId        // ID do produto
+@Min(value = 1) Integer quantidade  // mínimo 1
 ```
-
-A quantidade mínima permitida é `1`.
 
 ---
 
@@ -779,19 +782,17 @@ A quantidade mínima permitida é `1`.
 
 Representa a venda retornada pela API.
 
-Pode apresentar:
+Campos:
 
-* ID;
-* data e hora;
-* valor total;
-* status;
-* itens vendidos.
+* `id`, `clienteId`, `nomeCliente`, `dataHora`, `valorTotal`, `status`, `List<ItemVendaResponseDTO> itens`.
 
----
+Quando não há cliente associado, `nomeCliente` retorna `"Cliente não identificado"`.
 
 ## 14.8. `FaturamentoResponseDTO`
 
-Responsável por transportar informações relacionadas ao faturamento e ao acompanhamento do teto MEI.
+Transporta informações do relatório de faturamento:
+
+* `ano`, `mes`, `faturamentoTotal`, `quantidadeVendas`, `ticketMedio`, `limiteAnualMEI`, `percentualAtingidoMEI`.
 
 ---
 
@@ -803,101 +804,60 @@ A camada `model` representa as entidades persistidas no banco de dados.
 
 ## 15.1. `Usuario`
 
-Mapeia a tabela:
+Mapeia a tabela `tb_usuario`.
 
-```text
-tb_usuario
-```
+Campos:
 
-Principais informações:
-
-* ID;
-* username;
-* password;
-* role.
-
-A senha armazenada deve estar protegida utilizando BCrypt.
+* `Long id` (PK, auto-gerado)
+* `String nome` — obrigatório
+* `String email` — único, utilizado como credencial de login
+* `String senha` — hash BCrypt
+* `Role role` — enum `ROLE_MEI` ou `ROLE_VENDEDOR`, padrão `ROLE_VENDEDOR`
 
 ---
 
 ## 15.2. `Cliente`
 
-Mapeia:
+Mapeia a tabela `tb_cliente`.
 
-```text
-tb_cliente
-```
-
-Principais dados:
-
-* ID;
-* nome;
-* CPF/CNPJ;
-* e-mail;
-* telefone.
-
-O documento possui restrição de unicidade conforme configuração da entidade.
+Campos: `id`, `nome` (obrigatório), `cpfCnpj` (único), `telefone` (opcional), `email` (opcional).
 
 ---
 
 ## 15.3. `Item`
 
-Mapeia:
+Mapeia a tabela `tb_item`.
 
-```text
-tb_item
-```
+Campos: `id`, `nome`, `sku` (único), `precoVenda`, `custo`, `qtdEstoque`, `ativo` (soft-delete, padrão `true`), `version` (controle de concorrência otimista).
 
-Principais atributos:
-
-* ID;
-* nome;
-* SKU;
-* preço de venda;
-* custo;
-* quantidade em estoque;
-* versão.
-
-O campo de versão é utilizado para controle de concorrência otimista.
+Métodos auxiliares: `abaterEstoque(Integer quantidade)` e `devolverEstoque(Integer quantidade)`.
 
 ---
 
 ## 15.4. `Venda`
 
-Mapeia:
+Mapeia a tabela `tb_venda`.
+
+Campos: `id`, `dataHora` (padrão `LocalDateTime.now()`), `valorTotal`, `status` (String).
+
+O cliente é uma FK nullable (`@ManyToOne`): venda de balcão sem identificação é permitida.
+
+O status é armazenado como `String`:
 
 ```text
-tb_venda
-```
-
-Principais atributos:
-
-* ID;
-* data e hora;
-* valor total;
-* status.
-
-O status é representado pelo enum:
-
-```text
-REALIZADA
-CANCELADA
+"REALIZADA"
+"CANCELADA"
 ```
 
 ---
 
 ## 15.5. `ItemVenda`
 
-Representa o relacionamento entre uma venda e os produtos vendidos.
+Representa o relacionamento entre uma venda e os produtos vendidos. Mapeia a tabela `tb_item_venda`.
 
-Principais atributos:
+Campos: `id`, `venda` (FK), `item` (FK), `quantidade`, `precoVendido`, `custoNoMomentoDaVenda`, `subTotal`.
 
-* ID;
-* quantidade;
-* preço vendido;
-* subtotal.
-
-O preço praticado no momento da venda é armazenado no registro da venda.
+O preço e o custo praticados no momento da venda são armazenados e nunca alterados — garantindo integridade do histórico mesmo que o produto seja atualizado depois (RN06).
 
 ---
 
@@ -956,7 +916,7 @@ Entre suas operações estão:
 
 ## 16.4. `VendaService`
 
-É uma das principais camadas de negócio do sistema.
+É a principal camada de negócio do sistema.
 
 ### Validação de estoque
 
@@ -966,26 +926,34 @@ Antes da venda, o sistema verifica se:
 qtdEstoque >= quantidadeSolicitada
 ```
 
-Caso contrário, a operação é interrompida.
+Caso contrário, a operação é interrompida com `RegraNegocioException`.
 
 ### Cálculo
 
-O subtotal de cada item é calculado a partir de:
+O subtotal de cada item é calculado:
 
 ```text
-quantidade × preço unitário
+subTotal = quantidade × precoVenda
 ```
 
-O valor total é obtido através da soma dos subtotais.
+O valor total é a soma de todos os subtotais.
 
 ### Cancelamento
 
 No cancelamento:
 
 1. a venda é localizada;
-2. seu status é verificado;
-3. o status é alterado;
-4. as quantidades são devolvidas ao estoque.
+2. seu status é verificado — se já for `"CANCELADA"`, lança `RegraNegocioException`;
+3. o status é alterado para `"CANCELADA"`;
+4. as quantidades são devolvidas ao estoque via `item.devolverEstoque(qtd)`.
+
+### Faturamento
+
+`obterRelatorioFaturamento(int ano, Integer mes)` filtra vendas com status `"REALIZADA"` e calcula `faturamentoTotal`, `quantidadeVendas`, `ticketMedio` e `percentualAtingidoMEI`.
+
+### Recibo
+
+`gerarRecibo(Long id)` retorna uma representação textual da venda (texto simples).
 
 ---
 
@@ -1005,45 +973,33 @@ Responsabilidades:
 
 ## 17.1. `UsuarioRepository`
 
-Consulta usuários por username.
-
-Exemplo:
+Consulta usuários por e-mail:
 
 ```java
-findByUsername(String username)
+findByEmail(String email)
 ```
 
 ---
 
 ## 17.2. `ClienteRepository`
 
-Responsável por consultas relacionadas aos clientes.
-
-Exemplos:
+Responsável por consultas relacionadas aos clientes:
 
 ```java
-findByCpf(String cpf)
-existsByCpf(String cpf)
+existsByCpfCnpj(String cpfCnpj)
+findByCpfCnpj(String cpfCnpj)
 ```
 
 ---
 
 ## 17.3. `ItemRepository`
 
-Responsável pelas consultas de produtos.
-
-Exemplos:
+Responsável pelas consultas de produtos:
 
 ```java
 findBySku(String sku)
+findByAtivoTrue()   // utilizado na listagem — retorna apenas itens ativos
 ```
-
-Também pode realizar consultas por:
-
-* nome;
-* SKU;
-* estoque;
-* outros filtros necessários.
 
 ---
 
@@ -1249,10 +1205,10 @@ VendaResponseDTO
 
 ## Autenticação
 
-| Método | Endpoint             | Descrição         |
-| ------ | -------------------- | ----------------- |
-| `POST` | `/api/auth/login`    | Realizar login    |
-| `POST` | `/api/auth/register` | Cadastrar usuário |
+| Método | Endpoint              | Descrição         |
+| ------ | --------------------- | ----------------- |
+| `POST` | `/api/auth/login`     | Realizar login    |
+| `POST` | `/api/auth/registrar` | Cadastrar usuário |
 
 ## Clientes
 
@@ -1261,27 +1217,52 @@ VendaResponseDTO
 | `POST` | `/api/clientes`      | Cadastrar cliente |
 | `GET`  | `/api/clientes`      | Listar clientes   |
 | `GET`  | `/api/clientes/{id}` | Buscar cliente    |
-| `PUT`  | `/api/clientes/{id}` | Atualizar cliente |
 
 ## Itens
 
-| Método | Endpoint          | Descrição      |
-| ------ | ----------------- | -------------- |
-| `POST` | `/api/itens`      | Cadastrar item |
-| `GET`  | `/api/itens`      | Listar itens   |
-| `PUT`  | `/api/itens/{id}` | Atualizar item |
+| Método   | Endpoint          | Descrição                       |
+| -------- | ----------------- | ------------------------------- |
+| `POST`   | `/api/itens`      | Cadastrar item                  |
+| `GET`    | `/api/itens`      | Listar itens ativos             |
+| `GET`    | `/api/itens/{id}` | Buscar item por ID              |
+| `PUT`    | `/api/itens/{id}` | Atualizar item                  |
+| `DELETE` | `/api/itens/{id}` | Desativar item (soft-delete)    |
 
 ## Vendas
 
-| Método | Endpoint                    | Descrição       |
-| ------ | --------------------------- | --------------- |
-| `POST` | `/api/vendas`               | Registrar venda |
-| `GET`  | `/api/vendas`               | Listar vendas   |
-| `PUT`  | `/api/vendas/{id}/cancelar` | Cancelar venda  |
+| Método | Endpoint                              | Descrição                   |
+| ------ | ------------------------------------- | --------------------------- |
+| `POST` | `/api/vendas`                         | Registrar venda             |
+| `GET`  | `/api/vendas`                         | Listar vendas (ROLE_MEI)    |
+| `PUT`  | `/api/vendas/{id}/cancelar`           | Cancelar venda              |
+| `GET`  | `/api/vendas/{id}/recibo`             | Emitir recibo (text/plain)  |
+| `GET`  | `/api/vendas/faturamento?ano=&mes=`   | Relatório de faturamento    |
 
 ---
 
-# 23. Tratamento de Erros
+# 23. Banco de Dados
+
+O script de criação do banco PostgreSQL está em `Docs/banco-de-dados.sql`.
+
+Tabelas criadas:
+
+| Tabela          | Entidade   | Observação                                    |
+| --------------- | ---------- | --------------------------------------------- |
+| `tb_usuario`    | `Usuario`  | Coluna `email` única; CHECK na `role`         |
+| `tb_cliente`    | `Cliente`  | Coluna `cpf_cnpj` única                       |
+| `tb_item`       | `Item`     | CHECK estoque ≥ 0; campo `version` para OCC   |
+| `tb_venda`      | `Venda`    | FK nullable para `tb_cliente`                 |
+| `tb_item_venda` | `ItemVenda`| Armazena preço e custo no momento da venda    |
+
+Para executar:
+
+```bash
+psql -U postgres -d sistema_mei -f Docs/banco-de-dados.sql
+```
+
+---
+
+# 24. Tratamento de Erros
 
 A API utiliza respostas padronizadas.
 

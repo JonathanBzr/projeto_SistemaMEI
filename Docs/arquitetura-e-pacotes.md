@@ -2,6 +2,8 @@
 
 Este documento descreve a arquitetura detalhada do **Sistema MEI**, apresentando a responsabilidade de cada pacote, o papel de cada classe e as validações/regras de negócio aplicadas.
 
+**Versão:** `2.1` — atualizado para refletir o código-fonte real.
+
 ---
 
 ## 📁 `security` & `config`
@@ -9,125 +11,221 @@ Este documento descreve a arquitetura detalhada do **Sistema MEI**, apresentando
 
 * **`SecurityConfig`**:
   * Configura a cadeia de filtros de segurança (`SecurityFilterChain`).
-  * Libera rotas públicas (ex: `/api/auth/**`, `/h2-console/**`, Swagger).
-  * Exige autenticação (`JWT`) para os demais endpoints da API (`/api/**`).
-  * Desabilita CSRF para APIs Stateless e habilita política de sessão `STATELESS`.
+  * Libera rotas públicas: `/api/auth/**`, `/h2-console/**` e Swagger.
+  * Exige autenticação JWT para todos os demais endpoints em `/api/**`.
+  * Desabilita CSRF para APIs stateless e configura política de sessão `STATELESS`.
 * **`JwtTokenProvider` / `JwtUtil`**:
-  * Gerador e validador de tokens JWT (JSON Web Token).
-  * Valida a assinatura, data de expiração e extrai o `username`/claims do token.
+  * Gerador e validador de tokens JWT (JJWT `0.11.5`).
+  * Valida assinatura, data de expiração e extrai `email`/claims do token.
 * **`JwtAuthenticationFilter`**:
   * Intercepta todas as requisições HTTP (`OncePerRequestFilter`).
   * Extrai o token do cabeçalho `Authorization: Bearer <token>`, valida-o e registra a autenticação no `SecurityContextHolder`.
 * **`UserDetailsServiceImpl`**:
   * Implementa `UserDetailsService` do Spring Security.
-  * Busca o usuário no banco de dados via `UsuarioRepository` para o processo de login.
+  * Busca o usuário no banco de dados via `UsuarioRepository` pelo campo `email`.
 
 ---
 
 ## 📁 `controller`
-**Responsabilidade:** Camada de entrada REST. Mapeia as URLs, recebe e valida as requisições HTTP e devolve as respostas apropriadas com seus respectivos status (`200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found`).
+**Responsabilidade:** Camada de entrada REST. Mapeia as URLs, recebe e valida as requisições HTTP e devolve as respostas com os respectivos status.
 
-* **`AuthController`**:
-  * `POST /api/auth/login`: Recebe credenciais de acesso, executa a autenticação e retorna o Token JWT.
-  * `POST /api/auth/register`: Cadastra novos usuários/operadores no sistema.
-* **`ClienteController`**:
-  * `POST /api/clientes`: Cadastra novo cliente (`@Valid @RequestBody ClienteRequestDTO`).
-  * `GET /api/clientes`: Lista clientes cadastrados.
-  * `GET /api/clientes/{id}`: Busca cliente por ID.
-  * `PUT /api/clientes/{id}`: Atualiza dados do cliente.
-* **`ItemController`**:
-  * `POST /api/itens`: Cadastra produto/serviço no estoque (`@Valid @RequestBody ItemRequestDTO`).
-  * `GET /api/itens`: Lista itens disponíveis.
-  * `PUT /api/itens/{id}`: Atualiza dados e estoque de um item.
-* **`VendaController`**:
-  * `POST /api/vendas`: Registra uma nova venda (`@Valid @RequestBody VendaRequestDTO`).
-  * `GET /api/vendas`: Lista vendas efetuadas.
-  * `PUT /api/vendas/{id}/cancelar`: Executa o cancelamento da venda e restaura o estoque.
+* **`AuthController`** — `@RequestMapping("/api/auth")`
+  * `POST /api/auth/login` — Recebe `LoginRequestDTO` (email + senha), autentica e retorna o token JWT. Acesso público.
+  * `POST /api/auth/registrar` — Cadastra novos usuários. Recebe `RegisterRequestDTO` (nome + email + senha). Retorna `201 Created`.
+
+* **`ClienteController`** — `@RequestMapping("/api/clientes")`
+  * `POST /api/clientes` — Cadastra novo cliente (`@Valid ClienteRequestDTO`). Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`. Retorna `201 Created`.
+  * `GET /api/clientes` — Lista todos os clientes. Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`.
+  * `GET /api/clientes/{id}` — Busca cliente por ID. Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`.
+
+* **`ItemController`** — `@RequestMapping("/api/itens")`
+  * `POST /api/itens` — Cadastra produto (`@Valid ItemRequestDTO`). Acesso: `ROLE_MEI`. Retorna `201 Created`.
+  * `GET /api/itens` — Lista todos os itens ativos. Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`.
+  * `GET /api/itens/{id}` — Busca item por ID. Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`.
+  * `PUT /api/itens/{id}` — Atualiza dados e estoque de um item. Acesso: `ROLE_MEI`.
+  * `DELETE /api/itens/{id}` — Desativa o item (soft-delete: `ativo = false`). Acesso: `ROLE_MEI`. Retorna `204 No Content`.
+
+* **`VendaController`** — `@RequestMapping("/api/vendas")`
+  * `POST /api/vendas` — Registra venda (`@Valid VendaRequestDTO`). Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`. Retorna `201 Created`.
+  * `GET /api/vendas` — Lista todas as vendas. Acesso: `ROLE_MEI`.
+  * `PUT /api/vendas/{id}/cancelar` — Cancela a venda e restaura o estoque. Acesso: `ROLE_MEI`.
+  * `GET /api/vendas/faturamento?ano=&mes=` — Relatório de faturamento. Parâmetro `mes` é opcional. Acesso: `ROLE_MEI`.
+  * `GET /api/vendas/{id}/recibo` — Emite recibo em texto simples (`text/plain`). Acesso: `ROLE_MEI`, `ROLE_VENDEDOR`.
 
 ---
 
 ## 📁 `dto` (Data Transfer Objects)
-**Responsabilidade:** Mapear e validar os dados de entrada/saída que transitam pela API, isolando o modelo de banco de dados (`model`).
+**Responsabilidade:** Mapear e validar os dados de entrada/saída que transitam pela API, isolando o modelo JPA.
 
-* **`ClienteRequestDTO`**:
-  * `@NotBlank`: Impede nome e CPF/CNPJ em branco.
-  * `@CPF` / `@CNPJ` ou Regex: Garante padrão numérico de documento válido.
-  * `@Email`: Valida formato de e-mail.
+* **`LoginRequestDTO`** *(record)*:
+  * `@NotBlank @Email String email`
+  * `@NotBlank String senha`
+
+* **`RegisterRequestDTO`** *(record)*:
+  * `@NotBlank String nome`
+  * `@NotBlank @Email String email`
+  * `@NotBlank String senha`
+
+* **`TokenResponseDTO`**:
+  * Retorna o token JWT gerado após login ou registro.
+
+* **`ClienteRequestDTO`** *(record)*:
+  * `@NotBlank String nome`
+  * `@NotBlank @Pattern(regexp = "^(\\d{11}|\\d{14})$") String cpfCnpj` — Aceita exatamente 11 dígitos (CPF) ou 14 dígitos (CNPJ), sem formatação.
+  * `String telefone` — opcional
+  * `String email` — opcional
+
 * **`ClienteResponseDTO`**:
-  * Mapeia os dados do cliente para retorno seguro (sem expor atributos internos ou sensíveis).
-* **`ItemRequestDTO`**:
-  * `@NotBlank(message = "O nome é obrigatório")`: Valida preenchimento do nome do produto.
-  * `@Positive(message = "O preço de venda deve ser maior que zero")`: Bloqueia preços zerados ou negativos.
-  * `@PositiveOrZero`: Impede que quantidade em estoque ou custo sejam negativos.
+  * Retorna dados do cliente sem expor atributos internos.
+
+* **`ItemRequestDTO`** *(record)*:
+  * `@NotBlank String nome`
+  * `@NotBlank String sku` — obrigatório e único
+  * `@NotNull @Min(0) BigDecimal precoVenda` — deve ser ≥ 0
+  * `@NotNull @Min(0) BigDecimal custo` — deve ser ≥ 0
+  * `@NotNull @Min(0) Integer qtdEstoque` — deve ser ≥ 0
+
 * **`ItemResponseDTO`**:
-  * Retorna o produto cadastrado com ID, SKU, preço e saldo de estoque formatado.
-* **`VendaRequestDTO`**:
-  * `@NotEmpty`: Exige que a venda contenha pelo menos 1 item na lista.
-  * `@Valid`: Aciona a validação em cascata dos objetos internos (`ItemVendaDTO`).
-* **`ItemVendaDTO`**:
-  * `@NotNull`: Exige o ID do produto (`itemId`).
-  * `@Min(value = 1, message = "A quantidade deve ser de no mínimo 1")`: Bloqueia vendas com quantidade zerada ou negativa.
-* **`VendaResponseDTO` / `FaturamentoResponseDTO`**:
-  * Retorna os detalhes da venda (ID, data/hora, valor total, status, itens) e resumos de faturamento para controle do teto MEI.
+  * Retorna o produto com ID, nome, SKU, preço, custo e saldo de estoque.
+
+* **`VendaRequestDTO`** *(record)*:
+  * `Long clienteId` — opcional (venda de balcão sem identificação é permitida)
+  * `@NotEmpty @Valid List<ItemVendaRequestDTO> itens`
+
+* **`ItemVendaRequestDTO`** *(record)*:
+  * `@NotNull Long itemId`
+  * `@Min(value = 1) Integer quantidade` — mínimo de 1 unidade
+
+* **`VendaResponseDTO`** *(record)*:
+  * `Long id`, `Long clienteId`, `String nomeCliente`, `LocalDateTime dataHora`, `BigDecimal valorTotal`, `String status`, `List<ItemVendaResponseDTO> itens`
+  * Quando não há cliente: `nomeCliente` retorna `"Cliente não identificado"`.
+
+* **`ItemVendaResponseDTO`**:
+  * Representa cada linha da venda com itemId, nomeItem, quantidade, precoVendido e subTotal.
+
+* **`FaturamentoResponseDTO`** *(record)*:
+  * `Integer ano`, `Integer mes`, `BigDecimal faturamentoTotal`, `Long quantidadeVendas`, `BigDecimal ticketMedio`, `BigDecimal limiteAnualMEI`, `BigDecimal percentualAtingidoMEI`
 
 ---
 
 ## 📁 `model`
-**Responsabilidade:** Mapeamento objeto-relacional (JPA/Hibernate) das tabelas do banco de dados relacional.
+**Responsabilidade:** Mapeamento objeto-relacional (JPA/Hibernate) das tabelas do banco de dados.
 
-* **`Usuario`**:
-  * Mapeia a tabela `tb_usuario` (campos: `id`, `username`, `password` criptografado em BCrypt, `role`).
-* **`Cliente`**:
-  * Mapeia a tabela `tb_cliente`.
-  * Restrição: `@Column(nullable = false, unique = true)` para CPF/CNPJ.
-* **`Item`**:
-  * Mapeia a tabela `tb_item` (produtos e serviços).
-  * Contém campos como `nome`, `sku`, `precoVenda`, `custo` e `qtdEstoque`.
-* **`Venda`**:
-  * Mapeia a tabela `tb_venda`.
-  * `@Enumerated(EnumType.STRING)` para o campo `StatusVenda` (`REALIZADA`, `CANCELADA`).
-  * `@OneToMany(cascade = CascadeType.ALL)` relacionando com os itens vendidos.
-* **`ItemVenda`**:
-  * Mapeia a tabela associativa `tb_item_venda`.
-  * `@ManyToOne` ligando a venda ao produto específico (`Item`), registrando a quantidade e o preço praticado no momento da venda.
+* **`Usuario`** — tabela `tb_usuario`:
+  * `Long id` (PK, auto-gerado)
+  * `String nome` — obrigatório
+  * `String email` — único, usado como credencial de login
+  * `String senha` — hash BCrypt, nunca texto puro
+  * `Role role` — enum `ROLE_MEI` ou `ROLE_VENDEDOR`, padrão `ROLE_VENDEDOR`
+
+* **`Cliente`** — tabela `tb_cliente`:
+  * `Long id`, `String nome`, `String cpfCnpj` (único), `String telefone`, `String email`
+  * Anotações Lombok: `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`
+
+* **`Item`** — tabela `tb_item`:
+  * `Long id`, `String nome`, `String sku`, `BigDecimal precoVenda`, `BigDecimal custo`, `Integer qtdEstoque`
+  * `Boolean ativo = true` — soft-delete
+  * `@Version Long version` — controle de concorrência otimista (Hibernate)
+  * Métodos auxiliares: `abaterEstoque(Integer)` e `devolverEstoque(Integer)`
+
+* **`Venda`** — tabela `tb_venda`:
+  * `Long id`, `LocalDateTime dataHora`, `BigDecimal valorTotal`, `String status`
+  * `@ManyToOne Cliente cliente` — FK nullable (venda de balcão permitida)
+  * `@OneToMany(cascade = ALL) List<ItemVenda> itens`
+  * Status armazenado como `String`: `"REALIZADA"` ou `"CANCELADA"`
+  * Anotações Lombok: `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`
+
+* **`ItemVenda`** — tabela `tb_item_venda`:
+  * `Long id`
+  * `@ManyToOne Venda venda`
+  * `@ManyToOne Item item`
+  * `Integer quantidade`, `BigDecimal precoVendido`, `BigDecimal custoNoMomentoDaVenda`, `BigDecimal subTotal`
+  * Anotações Lombok: `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`
+
+* **`Role`** *(enum)*:
+  * `ROLE_MEI`
+  * `ROLE_VENDEDOR`
 
 ---
 
 ## 📁 `service`
-**Responsabilidade:** Implementar as regras de negócio, transações (`@Transactional`) e orquestrar as chamadas entre controllers e repositories.
+**Responsabilidade:** Regras de negócio, transações (`@Transactional`) e orquestração entre controllers e repositories.
 
-* **`UsuarioService` / `AuthService`**:
-  * Criptografa senhas com `PasswordEncoder` (BCrypt) antes do salvamento.
-  * Valida credenciais e gera tokens de acesso.
+* **`AuthService`**:
+  * `registrar(RegisterRequestDTO)` — criptografa a senha com BCrypt e persiste o usuário; retorna JWT.
+  * `login(LoginRequestDTO)` — valida e-mail e senha; gera e retorna JWT.
+
 * **`ClienteService`**:
-  * Verifica se já existe cliente cadastrado com o mesmo CPF/CNPJ antes de salvar, lançando exceção caso duplicado.
+  * `criar(ClienteRequestDTO)` — verifica unicidade do `cpfCnpj` antes de salvar.
+  * `listarTodos()` — retorna todos os clientes.
+  * `buscarPorId(Long)` — lança exceção se não encontrado.
+
 * **`ItemService`**:
-  * Gerencia o estoque.
-  * Fornece métodos para dar baixa no estoque durante uma venda e reestabelecer o saldo em caso de cancelamento.
+  * `cadastrar(ItemRequestDTO)` — persiste novo item.
+  * `listarTodos()` — retorna apenas itens com `ativo = true`.
+  * `buscarPorId(Long)` — lança exceção se não encontrado.
+  * `atualizar(Long, ItemRequestDTO)` — atualiza dados do item.
+  * `desativar(Long)` — soft-delete: define `ativo = false`.
+
 * **`VendaService`**:
-  * **Validação de Estoque:** Checa se cada item possui `qtdEstoque >= quantidadeSolicitada`. Se insuficiente, interrompe a transação lançando `RegraNegocioException`.
-  * **Cálculo de Totais:** Sumariza o valor total da venda multiplicando quantidade pelo preço unitário dos itens.
-  * **Cancelamento de Venda:** Altera o status para `CANCELADA` e reverte os itens para o saldo do estoque.
+  * `registrarVenda(VendaRequestDTO)`:
+    1. Valida existência de cada `itemId`.
+    2. Verifica `qtdEstoque >= quantidadeSolicitada`; lança `RegraNegocioException` se insuficiente.
+    3. Calcula `subTotal = quantidade × precoVenda` e soma o `valorTotal`.
+    4. Persiste a venda e abate o estoque dentro da mesma transação.
+  * `listarTodas()` — retorna todas as vendas.
+  * `cancelarVenda(Long)`:
+    1. Localiza a venda.
+    2. Verifica se já está `"CANCELADA"`; lança `RegraNegocioException` se sim.
+    3. Altera status para `"CANCELADA"` e restaura estoque de cada item.
+  * `obterRelatorioFaturamento(int ano, Integer mes)` — filtra vendas `"REALIZADA"` por ano/mês e calcula totais, ticket médio e percentual do limite MEI.
+  * `gerarRecibo(Long)` — retorna representação textual da venda.
 
 ---
 
 ## 📁 `repository`
-**Responsabilidade:** Interface do Spring Data JPA (`JpaRepository`) para operações de persistência de dados e consultas SQL/JPQL.
+**Responsabilidade:** Interfaces Spring Data JPA para operações de persistência e consultas.
 
-* **`UsuarioRepository`**: `findByUsername(String username)`.
-* **`ClienteRepository`**: `findByCpf(String cpf)`, `existsByCpf(String cpf)`.
-* **`ItemRepository`**: `findBySku(String sku)`, consultas por nome ou filtro de estoque baixo.
-* **`VendaRepository`**: Consultas de vendas por intervalo de datas para calcular faturamento acumulado.
+* **`UsuarioRepository`**: `findByEmail(String email)`.
+* **`ClienteRepository`**: `existsByCpfCnpj(String)`, `findByCpfCnpj(String)`.
+* **`ItemRepository`**: `findBySku(String sku)`, `findByAtivoTrue()`.
+* **`VendaRepository`**: consultas por intervalo de datas e status para cálculo de faturamento.
 
 ---
 
 ## 📁 `exception`
-**Responsabilidade:** Captura e tratamento centralizado de exceções na API.
+**Responsabilidade:** Tratamento centralizado de exceções.
 
-* **`RegraNegocioException`**: Exceção personalizada (runtime) lançada quando uma regra de negócio é violada (ex: falta de estoque, tentativa de re-cancelar venda).
-* **`GlobalExceptionHandler`**:
-  * Anotado com `@RestControllerAdvice`.
-  * `@ExceptionHandler(MethodArgumentNotValidException.class)`: Captura erros do Bean Validation e formata a resposta em `ErroResposta` com status HTTP `400 Bad Request`.
-  * `@ExceptionHandler(RegraNegocioException.class)`: Captura exceções de negócio e devolve mensagem clara no JSON de resposta com status HTTP `400 Bad Request`.
-* **`ErroResposta`**:
-  * Record que define a estrutura JSON das respostas de erro (`timestamp`, `status`, `erro`, `mensagem`, `detalhes`).
+* **`RegraNegocioException`**: exceção runtime para violações de regras de negócio (estoque insuficiente, cancelamento duplicado, recurso não encontrado).
+* **`GlobalExceptionHandler`** (`@RestControllerAdvice`):
+  * `MethodArgumentNotValidException` → `400 Bad Request`
+  * `RegraNegocioException` → `400 Bad Request`
+* **`ErroResposta`** *(record)*:
+  ```json
+  {
+    "timestamp": "...",
+    "status": 400,
+    "erro": "...",
+    "mensagem": "...",
+    "detalhes": []
+  }
+  ```
+
+---
+
+## Banco de Dados
+
+O script completo de criação do banco está em `Docs/banco-de-dados.sql`.
+
+| Perfil  | Banco      | DDL auto    | Finalidade                        |
+|---------|------------|-------------|-----------------------------------|
+| `dev`   | PostgreSQL | `update`    | Desenvolvimento local             |
+| `test`  | H2         | (automático)| Testes automatizados em memória   |
+| `prod`  | PostgreSQL | `update`    | Produção via variáveis de ambiente|
+
+Configuração de desenvolvimento (valores padrão):
+```
+DB_URL      → jdbc:postgresql://localhost:5432/sistema_mei
+DB_USERNAME → postgres
+DB_PASSWORD → (vazio)
+```

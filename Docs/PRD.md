@@ -3,9 +3,9 @@
 **Nome do Produto:** Sistema MEI
 **Tipo:** API RESTful para gestão simplificada de pequenos negócios
 **Status do Projeto:** `MVP CONCLUÍDO`
-**Versão:** `1.1.0`
-**Data da Última Atualização:** Setembro de 2026
-**Tecnologias Base:** Java 17, Spring Boot 3, Spring Security, JWT, Spring Data JPA e PostgreSQL. H2 é reservado aos testes automatizados.
+**Versão:** `1.2.0`
+**Data da Última Atualização:** Outubro de 2026
+**Tecnologias Base:** Java 17, Spring Boot 3.2.5, Spring Security, JWT (JJWT 0.11.5), Spring Data JPA e PostgreSQL. H2 é reservado aos testes automatizados.
 
 ---
 
@@ -225,27 +225,28 @@ O sistema deve controlar o acesso aos endpoints de acordo com o perfil do usuár
 
 ## RF03 — Gerenciamento de Produtos
 
-O MEI deve poder cadastrar, consultar, atualizar e excluir produtos.
+O MEI deve poder cadastrar, consultar, atualizar e desativar produtos.
 
 ### Dados mínimos
 
 * ID;
 * nome;
-* SKU;
+* SKU (obrigatório e único);
 * preço de venda;
 * custo;
 * quantidade em estoque;
+* flag `ativo` (soft-delete);
 * versão para controle de concorrência.
 
 ### Critérios de Aceite
 
 1. Nome não pode ser vazio.
-2. SKU deve ser único.
-3. Preço deve ser maior que zero.
-4. Custo não pode ser negativo.
-5. Quantidade em estoque não pode ser negativa.
-6. Vendedores não podem alterar dados do produto.
-7. Produtos utilizados em vendas não devem ser excluídos de maneira que comprometa o histórico.
+2. SKU é obrigatório e deve ser único.
+3. Preço de venda deve ser maior ou igual a zero (`@Min(0)`).
+4. Custo não pode ser negativo (`@Min(0)`).
+5. Quantidade em estoque não pode ser negativa (`@Min(0)`).
+6. Vendedores não podem cadastrar, alterar ou desativar produtos.
+7. A exclusão é lógica (soft-delete): o campo `ativo` é definido como `false`, preservando o histórico de vendas.
 
 ---
 
@@ -258,14 +259,15 @@ O sistema deve permitir o cadastro e consulta de clientes.
 * ID;
 * nome;
 * CPF ou CNPJ;
-* telefone.
+* telefone (opcional);
+* e-mail (opcional).
 
 ### Critérios de Aceite
 
 1. Nome deve ser obrigatório.
-2. CPF deve possuir formato válido quando informado.
-3. CNPJ deve possuir formato válido quando informado.
-4. CPF/CNPJ deve ser único quando utilizado como identificador.
+2. CPF deve conter exatamente 11 dígitos numéricos (sem formatação).
+3. CNPJ deve conter exatamente 14 dígitos numéricos (sem formatação).
+4. CPF/CNPJ deve ser único no sistema.
 5. Dados inválidos devem retornar `400 Bad Request`.
 
 ---
@@ -291,12 +293,12 @@ O sistema deve permitir o registro de vendas contendo um ou mais produtos.
 
 ### Dados mínimos
 
-* cliente;
-* vendedor;
-* data e hora;
+* cliente (opcional — venda de balcão sem identificação é permitida);
+* data e hora (gerada automaticamente);
 * itens;
 * quantidade;
-* preço unitário;
+* preço unitário (capturado no momento da venda);
+* custo no momento da venda (capturado para cálculo de margem);
 * subtotal;
 * valor total;
 * status.
@@ -305,13 +307,13 @@ O sistema deve permitir o registro de vendas contendo um ou mais produtos.
 
 1. A venda deve possuir pelo menos um item.
 2. A quantidade de cada item deve ser maior ou igual a `1`.
-3. O produto deve existir.
+3. O produto deve existir e estar ativo.
 4. O estoque deve ser suficiente.
-5. O subtotal deve ser calculado automaticamente.
-6. O valor total deve ser calculado automaticamente.
-7. O preço utilizado na venda deve ser armazenado no momento da operação.
+5. O subtotal deve ser calculado automaticamente (`quantidade × precoVenda`).
+6. O valor total deve ser calculado automaticamente (soma dos subtotais).
+7. O preço e o custo utilizados na venda devem ser capturados no momento da operação e preservados imutáveis.
 8. O estoque deve ser atualizado dentro da mesma transação da venda.
-9. Uma venda concluída deve possuir status `CONCLUIDA`.
+9. Uma venda registrada com sucesso deve possuir status `REALIZADA`.
 
 ---
 
@@ -625,14 +627,14 @@ Responsável pela padronização das respostas de erro.
 ## Backend
 
 * Java 17;
-* Spring Boot 3;
+* Spring Boot 3.2.5;
 * Spring Web;
 * Spring Security;
-* JWT;
+* JWT (JJWT 0.11.5);
 * Spring Data JPA;
-* Bean Validation;
-* Hibernate Validator;
-* Springdoc OpenAPI;
+* Hibernate;
+* Bean Validation (Jakarta Validation);
+* Lombok;
 * Maven.
 
 ## Banco de Dados
@@ -712,17 +714,18 @@ A API deve:
 
 ## RNF03 — Validação
 
-Dados recebidos pela API devem ser validados utilizando Bean Validation.
+Dados recebidos pela API devem ser validados utilizando Bean Validation (Jakarta Validation).
 
-Exemplos:
+Anotações utilizadas no projeto:
 
 ```text
-@NotBlank
-@NotNull
-@Positive
-@PositiveOrZero
-@Min
-@Valid
+@NotBlank   — campos de texto obrigatórios
+@NotNull    — campos de objeto obrigatórios
+@Email      — validação de formato de e-mail
+@Pattern    — validação de CPF/CNPJ (11 ou 14 dígitos numéricos)
+@Min        — valor mínimo numérico
+@NotEmpty   — lista não pode ser vazia
+@Valid      — validação em cascata de objetos internos
 ```
 
 ---
@@ -749,7 +752,7 @@ O código deve seguir princípios de:
 
 ## RNF06 — Documentação
 
-A API deve possuir documentação OpenAPI/Swagger.
+A API conta com suporte ao OpenAPI/Swagger via Springdoc (dependência a ser adicionada ao `pom.xml` se ainda não presente).
 
 A documentação deve apresentar:
 
@@ -759,6 +762,12 @@ A documentação deve apresentar:
 * respostas;
 * códigos HTTP;
 * modelos utilizados.
+
+Endpoint esperado:
+
+```text
+/swagger-ui.html
+```
 
 ---
 
@@ -889,23 +898,25 @@ O sistema deve possuir testes para:
 
 ---
 
-# 27. Endpoints Principais
+# 27. Endpoints Implementados
 
-| Método   | Endpoint                      | Descrição                | Acesso       |
-| -------- | ----------------------------- | ------------------------ | ------------ |
-| `POST`   | `/api/auth/login`             | Realizar login           | Público      |
-| `GET`    | `/api/itens`                  | Listar produtos          | MEI/Vendedor |
-| `POST`   | `/api/itens`                  | Criar produto            | MEI          |
-| `PUT`    | `/api/itens/{id}`             | Atualizar produto        | MEI          |
-| `DELETE` | `/api/itens/{id}`             | Excluir produto          | MEI          |
-| `GET`    | `/api/clientes`               | Listar clientes          | MEI/Vendedor |
-| `POST`   | `/api/clientes`               | Criar cliente            | MEI/Vendedor |
-| `POST`   | `/api/vendas`                 | Registrar venda          | MEI/Vendedor |
-| `GET`    | `/api/vendas`                 | Consultar vendas         | MEI/Vendedor |
-| `PUT`    | `/api/vendas/{id}/cancelar`   | Cancelar venda           | MEI          |
-| `GET`    | `/api/vendas/{id}/recibo`     | Obter recibo             | MEI/Vendedor |
-| `GET`    | `/api/financeiro/fluxo-caixa` | Consultar fluxo de caixa | MEI          |
-| `GET`    | `/api/mei/faturamento`        | Consultar faturamento    | MEI          |
+| Método   | Endpoint                          | Descrição                          | Acesso            |
+| -------- | --------------------------------- | ---------------------------------- | ----------------- |
+| `POST`   | `/api/auth/login`                 | Realizar login (e-mail + senha)    | Público           |
+| `POST`   | `/api/auth/registrar`             | Cadastrar novo usuário             | Público           |
+| `GET`    | `/api/itens`                      | Listar produtos ativos             | MEI / Vendedor    |
+| `GET`    | `/api/itens/{id}`                 | Buscar produto por ID              | MEI / Vendedor    |
+| `POST`   | `/api/itens`                      | Cadastrar produto                  | MEI               |
+| `PUT`    | `/api/itens/{id}`                 | Atualizar produto                  | MEI               |
+| `DELETE` | `/api/itens/{id}`                 | Desativar produto (soft-delete)    | MEI               |
+| `GET`    | `/api/clientes`                   | Listar clientes                    | MEI / Vendedor    |
+| `GET`    | `/api/clientes/{id}`              | Buscar cliente por ID              | MEI / Vendedor    |
+| `POST`   | `/api/clientes`                   | Cadastrar cliente                  | MEI / Vendedor    |
+| `POST`   | `/api/vendas`                     | Registrar venda                    | MEI / Vendedor    |
+| `GET`    | `/api/vendas`                     | Listar todas as vendas             | MEI               |
+| `PUT`    | `/api/vendas/{id}/cancelar`       | Cancelar venda                     | MEI               |
+| `GET`    | `/api/vendas/{id}/recibo`         | Emitir recibo (text/plain)         | MEI / Vendedor    |
+| `GET`    | `/api/vendas/faturamento?ano=&mes=` | Relatório de faturamento MEI     | MEI               |
 
 ---
 
@@ -925,7 +936,6 @@ flowchart LR
     UC_Venda("Registrar Venda")
     UC_Cancelar("Cancelar Venda")
     UC_Recibo("Emitir Recibo")
-    UC_Fluxo("Visualizar Fluxo de Caixa")
     UC_Faturamento("Consultar Faturamento")
     UC_Usuarios("Gerenciar Usuários")
 
@@ -942,7 +952,6 @@ flowchart LR
     MEI --> UC_Venda
     MEI --> UC_Cancelar
     MEI --> UC_Recibo
-    MEI --> UC_Fluxo
     MEI --> UC_Faturamento
     MEI --> UC_Usuarios
 ```
@@ -958,8 +967,8 @@ classDiagram
         +Long id
         +String nome
         +String email
-        +String senhaHash
-        +Perfil perfil
+        +String senha (BCrypt)
+        +Role role
     }
 
     class Cliente {
@@ -967,6 +976,7 @@ classDiagram
         +String nome
         +String cpfCnpj
         +String telefone
+        +String email
     }
 
     class Item {
@@ -976,6 +986,7 @@ classDiagram
         +BigDecimal precoVenda
         +BigDecimal custo
         +Integer qtdEstoque
+        +Boolean ativo
         +Long version
     }
 
@@ -983,27 +994,26 @@ classDiagram
         +Long id
         +LocalDateTime dataHora
         +BigDecimal valorTotal
-        +StatusVenda status
-        +calcularTotal()
-        +cancelar()
+        +String status
     }
 
     class ItemVenda {
         +Long id
         +Integer quantidade
-        +BigDecimal precoUnitario
-        +BigDecimal subtotal
+        +BigDecimal precoVendido
+        +BigDecimal custoNoMomentoDaVenda
+        +BigDecimal subTotal
     }
 
-    class Perfil {
+    class Role {
         <<enumeration>>
-        MEI
-        VENDEDOR
+        ROLE_MEI
+        ROLE_VENDEDOR
     }
 
     class StatusVenda {
         <<enumeration>>
-        CONCLUIDA
+        REALIZADA
         CANCELADA
     }
 
@@ -1011,42 +1021,52 @@ classDiagram
     Cliente "0..1" --> "*" Venda : realiza
     Venda "1" *-- "*" ItemVenda : possui
     ItemVenda "*" --> "1" Item : referencia
-    Usuario --> Perfil
+    Usuario --> Role
     Venda --> StatusVenda
 ```
 
 ---
 
-# 30. Considerações sobre Persistência
+## 30. Considerações sobre Persistência
 
-As entidades financeiras devem utilizar tipos adequados para valores monetários.
-
-Exemplo:
+As entidades financeiras utilizam `BigDecimal` para todos os valores monetários:
 
 ```java
 private BigDecimal precoVenda;
 private BigDecimal custo;
 private BigDecimal valorTotal;
+private BigDecimal precoVendido;
+private BigDecimal custoNoMomentoDaVenda;
+private BigDecimal subTotal;
 ```
 
-Para controle de concorrência:
+Para controle de concorrência otimista na entidade `Item`:
 
 ```java
 @Version
 private Long version;
 ```
 
-Datas devem utilizar tipos modernos da API `java.time`, como:
+Soft-delete na entidade `Item`:
 
 ```java
-LocalDateTime
+@Column(nullable = false)
+private Boolean ativo = true;
 ```
 
-ou, quando houver necessidade de representar explicitamente o fuso horário:
+Datas utilizam `LocalDateTime`:
 
 ```java
-OffsetDateTime
+private LocalDateTime dataHora = LocalDateTime.now();
 ```
+
+O status da venda é armazenado como `String` (não enum) para facilitar serialização:
+
+```java
+private String status; // "REALIZADA" ou "CANCELADA"
+```
+
+O script de criação do banco de dados está disponível em `Docs/banco-de-dados.sql`.
 
 ---
 
