@@ -1,0 +1,81 @@
+/* ============================================================
+   auth.js — Login, Registro e Logout
+   ============================================================ */
+
+/**
+ * Decodifica o payload do JWT (sem verificação de assinatura — só leitura).
+ */
+function parseJwt(token) {
+  try {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(base64));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Persiste token e dados do usuário no localStorage.
+ */
+function saveSession(tokenData) {
+  localStorage.setItem('mei_token', tokenData.token);
+  const payload = parseJwt(tokenData.token);
+  // O Spring Security armazena roles em "authorities" ou "roles"
+  const authorities = payload.authorities || payload.roles || payload.role || '';
+  const roleStr = Array.isArray(authorities) ? authorities[0] : authorities;
+  localStorage.setItem('mei_role', roleStr || '');
+  localStorage.setItem('mei_nome', payload.nome || payload.sub || '');
+}
+
+function clearSession() {
+  localStorage.removeItem('mei_token');
+  localStorage.removeItem('mei_role');
+  localStorage.removeItem('mei_nome');
+}
+
+/* ---- Login ---- */
+async function handleLogin(event) {
+  event.preventDefault();
+  hideFieldError('login-error');
+  setBtnLoading('btn-login', true);
+
+  try {
+    const tokenData = await api('POST', '/api/auth/login', {
+      email: document.getElementById('login-email').value.trim(),
+      senha: document.getElementById('login-senha').value,
+    });
+    saveSession(tokenData);
+    window.location.href = 'dashboard.html';
+  } catch (err) {
+    showFieldError('login-error', err);
+  } finally {
+    setBtnLoading('btn-login', false);
+  }
+}
+
+/* ---- Registro ---- */
+async function handleRegister(event) {
+  event.preventDefault();
+  hideFieldError('register-error');
+  setBtnLoading('btn-register', true);
+
+  try {
+    const tokenData = await api('POST', '/api/auth/registrar', {
+      nome:  document.getElementById('reg-nome').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      senha: document.getElementById('reg-senha').value,
+    });
+    saveSession(tokenData);
+    window.location.href = 'dashboard.html';
+  } catch (err) {
+    showFieldError('register-error', err);
+  } finally {
+    setBtnLoading('btn-register', false);
+  }
+}
+
+/* ---- Logout ---- */
+function handleLogout() {
+  clearSession();
+  window.location.href = 'index.html';
+}

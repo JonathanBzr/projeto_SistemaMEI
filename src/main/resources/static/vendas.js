@@ -1,0 +1,380 @@
+/* ============================================================
+   vendas.js — PDV (Frente de Caixa) + Histórico de Vendas
+   ============================================================ */
+
+/* ===================== PDV ===================== */
+
+let _pdvItens      = [];   // todos os itens disponíveis
+let _pdvClientes   = [];   // todos os clientes
+let _cart          = [];   // [ { item, quantidade } ]
+let _clienteSel    = null; // cliente selecionado
+let _pdvInitialized = false;
+
+async function initPdv() {
+  if (_pdvInitialized) { renderPdvGrid(_pdvItens); return; }
+  _pdvInitialized = true;
+
+  document.getElementById('pdv-product-grid').innerHTML =
+    '<div class="loading-state">Carregando produtos...</div>';
+
+  try {
+    [_pdvItens, _pdvClientes] = await Promise.all([
+      api('GET', '/api/itens'),
+      api('GET', '/api/clientes'),
+    ]);
+    renderPdvGrid(_pdvItens);
+  } catch (err) {
+    document.getElementById('pdv-product-grid').innerHTML =
+      `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+  }
+}
+
+/* ---- Grade de produtos ---- */
+function renderPdvGrid(lista) {
+  const grid = document.getElementById('pdv-product-grid');
+  if (!lista.length) {
+    grid.innerHTML = '<div class="empty-state"><span>📦</span><p>Nenhum produto disponível</p></div>';
+    return;
+  }
+  grid.innerHTML = lista.map(item => `
+    <div class="pdv-product-card ${item.qtdEstoque === 0 ? 'esgotado' : ''}"
+         onclick="${item.qtdEstoque > 0 ? `addToCart(${item.id})` : 'void(0)'}">
+      <span class="pdv-product-name">${escHtml(item.nome)}</span>
+      <span class="pdv-product-sku">${escHtml(item.sku)}</span>
+      <span class="pdv-product-price">${moeda(item.precoVenda)}</span>
+      <span class="pdv-product-stock ${item.qtdEstoque === 0 ? 'zero' : item.qtdEstoque < 5 ? 'low' : ''}">
+        ${item.qtdEstoque === 0 ? 'Sem estoque' : `Estoque: ${item.qtdEstoque}`}
+      </span>
+    </div>
+  `).join('');
+}
+
+function filterPdvGrid(query) {
+  const q = query.toLowerCase();
+  const filtrado = _pdvItens.filter(i =>
+    i.nome.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q)
+  );
+  renderPdvGrid(filtrado);
+}
+
+/* ---- Busca de itens na caixa de texto ---- */
+let _pdvItemSearchTimeout;
+function searchItensPdv(val) {
+  clearTimeout(_pdvItemSearchTimeout);
+  const dd = document.getElementById('pdv-item-dropdown');
+  if (!val.trim()) { dd.classList.add('hidden'); return; }
+
+  _pdvItemSearchTimeout = setTimeout(() => {
+    const q = val.toLowerCase();
+    const res = _pdvItens.filter(i =>
+      (i.nome.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q)) &&
+      i.qtdEstoque > 0
+    ).slice(0, 8);
+
+    if (!res.length) {
+      dd.innerHTML = '<div class="search-dropdown-item" style="color:var(--text-muted)">Nenhum resultado</div>';
+    } else {
+      dd.innerHTML = res.map(i => `
+        <div class="search-dropdown-item" onclick="addToCart(${i.id}); closeDropdown('pdv-item-dropdown'); document.getElementById('pdv-item-search').value='';">
+          <strong>${escHtml(i.nome)}</strong>
+          <small>${escHtml(i.sku)} · ${moeda(i.precoVenda)} · Estoque: ${i.qtdEstoque}</small>
+        </div>
+      `).join('');
+    }
+    dd.classList.remove('hidden');
+  }, 220);
+}
+
+/* ---- Busca de clientes ---- */
+let _pdvClienteSearchTimeout;
+function searchClientesPdv(val) {
+  clearTimeout(_pdvClienteSearchTimeout);
+  const dd = document.getElementById('pdv-cliente-dropdown');
+  if (!val.trim()) { dd.classList.add('hidden'); return; }
+
+  _pdvClienteSearchTimeout = setTimeout(() => {
+    const q = val.toLowerCase();
+    const res = _pdvClientes.filter(c =>
+      c.nome.toLowerCase().includes(q) || (c.cpfCnpj || '').includes(q)
+    ).slice(0, 6);
+
+    if (!res.length) {
+      dd.innerHTML = '<div class="search-dropdown-item" style="color:var(--text-muted)">Nenhum resultado</div>';
+    } else {
+      dd.innerHTML = res.map(c => `
+        <div class="search-dropdown-item" onclick="selectClientePdv(${c.id}, '${escHtml(c.nome)}')">
+          <strong>${escHtml(c.nome)}</strong>
+          <small>${formatDoc(c.cpfCnpj)}</small>
+        </div>
+      `).join('');
+    }
+    dd.classList.remove('hidden');
+  }, 220);
+}
+
+function selectClientePdv(id, nome) {
+  _clienteSel = id;
+  document.getElementById('pdv-cliente-nome').textContent = nome;
+  document.getElementById('pdv-cliente-selected').classList.remove('hidden');
+  document.getElementById('pdv-cliente-search').value = '';
+  closeDropdown('pdv-cliente-dropdown');
+}
+
+function clearClientePdv() {
+  _clienteSel = null;
+  document.getElementById('pdv-cliente-selected').classList.add('hidden');
+  document.getElementById('pdv-cliente-search').value = '';
+}
+
+function closeDropdown(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+// Fecha dropdowns ao clicar fora
+document.addEventListener('click', (e) => {
+  ['pdv-item-dropdown', 'pdv-cliente-dropdown'].forEach(id => {
+    const dd = document.getElementById(id);
+    if (dd && !dd.parentElement.contains(e.target)) dd.classList.add('hidden');
+  });
+});
+
+/* ---- Carrinho ---- */
+function addToCart(itemId) {
+  const item = _pdvItens.find(i => i.id === itemId);
+  if (!item || item.qtdEstoque === 0) return;
+
+  const existing = _cart.find(c => c.item.id === itemId);
+  if (existing) {
+    if (existing.quantidade < item.qtdEstoque) {
+      existing.quantidade++;
+    } else {
+      showToast(`Estoque máximo: ${item.qtdEstoque} unidades`, 'info');
+      return;
+    }
+  } else {
+    _cart.push({ item, quantidade: 1 });
+  }
+  renderCart();
+}
+
+function updateCartQty(itemId, newQty) {
+  const entry = _cart.find(c => c.item.id === itemId);
+  if (!entry) return;
+  const qty = parseInt(newQty, 10);
+  if (isNaN(qty) || qty < 1) { removeFromCart(itemId); return; }
+  if (qty > entry.item.qtdEstoque) {
+    showToast(`Estoque disponível: ${entry.item.qtdEstoque}`, 'info');
+    entry.quantidade = entry.item.qtdEstoque;
+  } else {
+    entry.quantidade = qty;
+  }
+  renderCart();
+}
+
+function removeFromCart(itemId) {
+  _cart = _cart.filter(c => c.item.id !== itemId);
+  renderCart();
+}
+
+function renderCart() {
+  const empty  = document.getElementById('cart-empty');
+  const table  = document.getElementById('cart-table');
+  const tbody  = document.getElementById('cart-body');
+  const totalEl = document.getElementById('cart-total');
+  const btnFin = document.getElementById('btn-finalizar-venda');
+
+  if (_cart.length === 0) {
+    empty.classList.remove('hidden');
+    table.classList.add('hidden');
+    totalEl.textContent = 'R$ 0,00';
+    btnFin.disabled = true;
+    return;
+  }
+
+  empty.classList.add('hidden');
+  table.classList.remove('hidden');
+
+  let total = 0;
+  tbody.innerHTML = _cart.map(entry => {
+    const sub = entry.quantidade * entry.item.precoVenda;
+    total += sub;
+    return `
+      <tr>
+        <td>${escHtml(entry.item.nome)}</td>
+        <td>
+          <input class="cart-qty-input" type="number" min="1" max="${entry.item.qtdEstoque}"
+            value="${entry.quantidade}"
+            onchange="updateCartQty(${entry.item.id}, this.value)" />
+        </td>
+        <td>${moeda(entry.item.precoVenda)}</td>
+        <td>${moeda(sub)}</td>
+        <td><button class="btn-remove-cart" onclick="removeFromCart(${entry.item.id})">✕</button></td>
+      </tr>`;
+  }).join('');
+
+  totalEl.textContent = moeda(total);
+  btnFin.disabled = false;
+}
+
+/* ---- Finalizar venda ---- */
+async function finalizarVenda() {
+  if (_cart.length === 0) return;
+
+  const btn = document.getElementById('btn-finalizar-venda');
+  btn.disabled = true; btn.textContent = '⏳ Processando...';
+
+  const body = {
+    clienteId: _clienteSel || null,
+    itens: _cart.map(c => ({ itemId: c.item.id, quantidade: c.quantidade })),
+  };
+
+  try {
+    const venda = await api('POST', '/api/vendas', body);
+    _cart = [];
+    _clienteSel = null;
+    _pdvInitialized = false; // força recarregar estoque
+    clearClientePdv();
+    renderCart();
+    showToast(`Venda #${venda.id} registrada! Total: ${moeda(venda.valorTotal)}`, 'success');
+    // Recarrega itens para atualizar estoque na grade
+    initPdv();
+  } catch (err) {
+    showToast(formatApiError(err), 'error');
+    btn.disabled = false;
+  } finally {
+    btn.textContent = '✅ Finalizar venda';
+  }
+}
+
+/* ===================== HISTÓRICO DE VENDAS ===================== */
+
+let _todasVendas = [];
+let _vendaAtual  = null;
+
+async function loadVendas() {
+  const wrap = document.getElementById('vendas-list');
+  wrap.innerHTML = '<div class="loading-state">Carregando vendas...</div>';
+
+  try {
+    _todasVendas = await api('GET', '/api/vendas');
+    applyVendasFilter();
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+  }
+}
+
+function applyVendasFilter() {
+  const status = document.getElementById('vendas-filter-status')?.value || '';
+  const filtrado = status
+    ? _todasVendas.filter(v => v.status === status)
+    : _todasVendas;
+  renderVendas(filtrado);
+}
+
+function renderVendas(lista) {
+  const wrap = document.getElementById('vendas-list');
+  if (!lista.length) {
+    wrap.innerHTML = '<div class="empty-state"><span>📋</span><p>Nenhuma venda encontrada</p></div>';
+    return;
+  }
+
+  // Ordena mais recentes primeiro
+  const sorted = [...lista].sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+
+  wrap.innerHTML = sorted.map(v => {
+    const data = new Date(v.dataHora).toLocaleString('pt-BR');
+    const badge = v.status === 'REALIZADA'
+      ? '<span class="badge badge-success">Realizada</span>'
+      : '<span class="badge badge-danger">Cancelada</span>';
+    return `
+      <div class="venda-card ${v.status === 'CANCELADA' ? 'cancelada' : ''}" onclick="abrirDetalheVenda(${v.id})">
+        <div class="venda-info">
+          <div class="venda-id">Venda #${v.id}</div>
+          <div class="venda-meta">${data} · ${escHtml(v.nomeCliente || 'Cliente não identificado')}</div>
+        </div>
+        ${badge}
+        <span class="venda-total">${moeda(v.valorTotal)}</span>
+      </div>`;
+  }).join('');
+}
+
+async function abrirDetalheVenda(id) {
+  const venda = _todasVendas.find(v => v.id === id);
+  if (!venda) return;
+  _vendaAtual = venda;
+
+  document.getElementById('modal-venda-id').textContent = `#${venda.id}`;
+
+  const data = new Date(venda.dataHora).toLocaleString('pt-BR');
+  const badge = venda.status === 'REALIZADA'
+    ? '<span class="badge badge-success">Realizada</span>'
+    : '<span class="badge badge-danger">Cancelada</span>';
+
+  const itensRows = (venda.itens || []).map(i => `
+    <tr>
+      <td>${escHtml(i.nomeItem)}</td>
+      <td style="text-align:center">${i.quantidade}</td>
+      <td>${moeda(i.precoVendido)}</td>
+      <td>${moeda(i.subTotal)}</td>
+    </tr>`).join('');
+
+  document.getElementById('modal-venda-body').innerHTML = `
+    <div class="venda-detalhe-header">
+      <div class="venda-detalhe-info">
+        <span>Data / Hora <strong>${data}</strong></span>
+        <span>Cliente <strong>${escHtml(venda.nomeCliente || '—')}</strong></span>
+        <span>Status ${badge}</span>
+      </div>
+    </div>
+    <table class="itens-detalhe-table">
+      <thead><tr><th>Produto</th><th>Qtd</th><th>Preço unit.</th><th>Subtotal</th></tr></thead>
+      <tbody>${itensRows}</tbody>
+    </table>
+    <div class="itens-detalhe-total">Total: ${moeda(venda.valorTotal)}</div>`;
+
+  // Botão cancelar visível só para vendas REALIZADAS
+  const btnCancelar = document.getElementById('btn-cancelar-venda');
+  btnCancelar.classList.toggle('hidden', venda.status !== 'REALIZADA');
+
+  openModal('modal-venda-detalhe');
+}
+
+async function cancelarVendaAtual() {
+  if (!_vendaAtual) return;
+  if (!confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
+
+  try {
+    const atualizada = await api('PUT', `/api/vendas/${_vendaAtual.id}/cancelar`);
+    // Atualiza na lista local
+    const idx = _todasVendas.findIndex(v => v.id === _vendaAtual.id);
+    if (idx >= 0) _todasVendas[idx] = atualizada;
+    closeModal('modal-venda-detalhe');
+    applyVendasFilter();
+    showToast(`Venda #${atualizada.id} cancelada. Estoque restaurado.`, 'info');
+  } catch (err) {
+    showToast(formatApiError(err), 'error');
+  }
+}
+
+async function verReciboAtual() {
+  if (!_vendaAtual) return;
+  try {
+    const texto = await api('GET', `/api/vendas/${_vendaAtual.id}/recibo`, null, true);
+    document.getElementById('recibo-content').textContent = texto;
+    openModal('modal-recibo');
+  } catch (err) {
+    showToast(formatApiError(err), 'error');
+  }
+}
+
+function printRecibo() {
+  const conteudo = document.getElementById('recibo-content').textContent;
+  const win = window.open('', '_blank', 'width=400,height=600');
+  win.document.write(`<html><head><title>Recibo</title>
+    <style>body{font-family:monospace;font-size:13px;padding:20px;white-space:pre-wrap}</style>
+    </head><body>${escHtml(conteudo)}</body></html>`);
+  win.document.close();
+  win.focus();
+  win.print();
+  win.close();
+}

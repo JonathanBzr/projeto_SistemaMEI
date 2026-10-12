@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema MEI — Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">⚡</div>
+      <h1>Sistema MEI</h1>
+      <p>Gestão simples para o seu negócio</p>
+    </div>
+
+    <!-- Abas Login / Cadastro -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="showTab('login')">Entrar</button>
+      <button class="auth-tab" id="tab-register" onclick="showTab('register')">Criar conta</button>
+    </div>
+
+    <!-- Formulário de Login -->
+    <form id="form-login" class="auth-form" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="login-email">E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="login-senha">Senha</label>
+        <div class="input-icon-wrap">
+          <input type="password" id="login-senha" placeholder="••••••••" required autocomplete="current-password" />
+          <button type="button" class="toggle-pw" onclick="togglePassword('login-senha', this)" aria-label="Mostrar senha">👁</button>
+        </div>
+      </div>
+      <div id="login-error" class="alert alert-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="btn-login">
+        <span class="btn-text">Entrar</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+    </form>
+
+    <!-- Formulário de Cadastro -->
+    <form id="form-register" class="auth-form hidden" onsubmit="handleRegister(event)">
+      <div class="field">
+        <label for="reg-nome">Nome completo</label>
+        <input type="text" id="reg-nome" placeholder="Seu nome" required autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="reg-email">E-mail</label>
+        <input type="email" id="reg-email" placeholder="seu@email.com" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="reg-senha">Senha</label>
+        <div class="input-icon-wrap">
+          <input type="password" id="reg-senha" placeholder="Mínimo 6 caracteres" required autocomplete="new-password" />
+          <button type="button" class="toggle-pw" onclick="togglePassword('reg-senha', this)" aria-label="Mostrar senha">👁</button>
+        </div>
+      </div>
+      <div id="register-error" class="alert alert-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="btn-register">
+        <span class="btn-text">Criar conta</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+    </form>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    // Redireciona se já estiver logado
+    if (localStorage.getItem('mei_token')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    function showTab(tab) {
+      document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+      document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+    }
+
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        btn.textContent = '👁';
+      }
+    }
+  </script>
+</body>
+</html>
