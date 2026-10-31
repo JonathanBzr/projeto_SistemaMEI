@@ -194,6 +194,15 @@ class RbacAuthorizationTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void cadastroDeItemRejeitaPrecoCustoOuEstoqueZero() throws Exception {
+        mockMvc.perform(post("/api/itens")
+                        .header("Authorization", bearer(tokenMei))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Item inválido\",\"sku\":\"SKU-ZERO\",\"precoVenda\":0,\"custo\":0,\"qtdEstoque\":0}"))
+                .andExpect(status().isBadRequest());
+    }
+
     private String criarUsuario(String email, Role role) {
         Usuario usuario = new Usuario();
         usuario.setNome(role.name());

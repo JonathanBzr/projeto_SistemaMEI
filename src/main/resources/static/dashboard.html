@@ -79,7 +79,7 @@
             <span class="stat-value" id="stat-vendas-hoje">—</span>
           </div>
         </div>
-        <div class="stat-card" onclick="showSection('faturamento', document.querySelector('[data-section=faturamento]'))">
+        <div class="stat-card" id="stat-fat-card" onclick="showSection('faturamento', document.querySelector('[data-section=faturamento]'))">
           <div class="stat-icon">💰</div>
           <div class="stat-body">
             <span class="stat-label">Faturamento do mês</span>
@@ -134,6 +134,7 @@
             <div class="search-wrap">
               <input type="text" id="pdv-cliente-search" placeholder="Buscar por nome ou CPF/CNPJ..."
                      oninput="searchClientesPdv(this.value)" autocomplete="off" />
+              <input type="hidden" id="pdv-cliente-id" />
               <div class="search-dropdown hidden" id="pdv-cliente-dropdown"></div>
             </div>
             <div class="selected-cliente hidden" id="pdv-cliente-selected">
@@ -281,15 +282,15 @@
               </div>
               <div class="field">
                 <label for="item-estoque">Estoque *</label>
-                <input type="number" id="item-estoque" min="0" required placeholder="0" />
+                <input type="number" id="item-estoque" min="1" step="1" required placeholder="1" />
               </div>
               <div class="field">
                 <label for="item-preco">Preço de venda (R$) *</label>
-                <input type="number" id="item-preco" min="0" step="0.01" required placeholder="0,00" />
+                <input type="number" id="item-preco" min="0.01" step="0.01" required placeholder="0,01" />
               </div>
               <div class="field">
                 <label for="item-custo">Custo (R$) *</label>
-                <input type="number" id="item-custo" min="0" step="0.01" required placeholder="0,00" />
+                <input type="number" id="item-custo" min="0.01" step="0.01" required placeholder="0,01" />
               </div>
             </div>
             <div id="item-error" class="alert alert-error hidden"></div>
@@ -436,15 +437,13 @@
 
     const role = localStorage.getItem('mei_role') || '';
     const isMei = role === 'ROLE_MEI';
+    document.querySelector('#nav-vendas .nav-label').textContent = isMei ? 'Vendas' : 'Minhas Vendas';
+    document.getElementById('nav-vendas').style.display = '';
+    document.getElementById('nav-faturamento').classList.toggle('hidden', !isMei);
+    document.getElementById('qb-faturamento').classList.toggle('hidden', !isMei);
+    document.getElementById('stat-fat-card').classList.toggle('hidden', !isMei);
     document.getElementById('qb-produto').classList.toggle('hidden', !isMei);
     document.getElementById('btn-novo-item').classList.toggle('hidden', !isMei);
-
-    // Oculta itens restritos para VENDEDOR
-    if (!isMei) {
-      document.getElementById('nav-vendas').style.display = 'none';
-      document.getElementById('nav-faturamento').style.display = 'none';
-      document.getElementById('qb-faturamento').style.display = 'none';
-    }
 
     // ---- Navegação ----
     function showSection(id, navEl) {
@@ -454,7 +453,7 @@
       if (navEl) navEl.classList.add('active');
 
       const titles = {
-        home: 'Início', pdv: 'Frente de Caixa', vendas: 'Vendas',
+        home: 'Início', pdv: 'Frente de Caixa', vendas: isMei ? 'Vendas' : 'Minhas Vendas',
         itens: 'Produtos', clientes: 'Clientes', faturamento: 'Faturamento'
       };
       document.getElementById('page-title').textContent = titles[id] || id;
@@ -530,7 +529,8 @@
       if (isMei) {
         try {
           const vendas = await api('GET', '/api/vendas');
-          const hoje = new Date().toISOString().split('T')[0];
+          const now = new Date();
+          const hoje = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
           const vendasHoje = vendas.filter(v => v.dataHora && v.dataHora.startsWith(hoje) && v.status === 'REALIZADA');
           document.getElementById('stat-vendas-hoje').textContent = vendasHoje.length;
         } catch { document.getElementById('stat-vendas-hoje').textContent = '—'; }
@@ -541,8 +541,13 @@
           document.getElementById('stat-fat-mes').textContent = moeda(fat.faturamentoTotal || 0);
         } catch { document.getElementById('stat-fat-mes').textContent = '—'; }
       } else {
-        document.getElementById('stat-vendas-hoje').textContent = 'N/A';
-        document.getElementById('stat-fat-mes').textContent = 'N/A';
+        try {
+          const vendas = await api('GET', '/api/vendas/minhas');
+          const now = new Date();
+          const hoje = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          const vendasHoje = vendas.filter(v => v.dataHora && v.dataHora.startsWith(hoje) && v.status === 'REALIZADA');
+          document.getElementById('stat-vendas-hoje').textContent = vendasHoje.length;
+        } catch { document.getElementById('stat-vendas-hoje').textContent = '—'; }
       }
     }
 

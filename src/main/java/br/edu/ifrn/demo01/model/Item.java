@@ -12,6 +12,7 @@ public class Item {
     private Long id;
 
     private String nome;
+    @Column(nullable = false, unique = true)
     private String sku;
     private BigDecimal precoVenda;
     private BigDecimal custo;
