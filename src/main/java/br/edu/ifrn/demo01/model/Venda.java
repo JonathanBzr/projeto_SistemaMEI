@@ -20,6 +20,10 @@ public class Venda {
     @ManyToOne
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
+
+    @ManyToOne
+    @JoinColumn(name = "vendedor_id")
+    private Usuario vendedor;
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
