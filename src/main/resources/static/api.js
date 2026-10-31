@@ -26,6 +26,18 @@ async function api(method, path, body = null, plain = false) {
   // Sem conteúdo (ex: DELETE 204)
   if (res.status === 204) return null;
 
+  if (res.status === 401) {
+    clearSession();
+    window.location.assign(`${BASE_URL}/index.html`);
+    throw new ApiError(401, 'Sua sessão expirou. Faça login novamente.');
+  }
+
+  if (res.status === 403) {
+    const message = 'Acesso negado. Você não tem permissão para esta ação.';
+    window.alert(message);
+    throw new ApiError(403, message);
+  }
+
   // Recibo retorna text/plain
   if (plain) {
     if (!res.ok) throw new ApiError(res.status, 'Erro ao buscar recibo');

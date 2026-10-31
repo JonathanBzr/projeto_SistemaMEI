@@ -256,7 +256,9 @@ async function loadVendas() {
   wrap.innerHTML = '<div class="loading-state">Carregando vendas...</div>';
 
   try {
-    _todasVendas = await api('GET', '/api/vendas');
+    const role = localStorage.getItem('mei_role');
+    const endpoint = role === 'ROLE_MEI' ? '/api/vendas' : '/api/vendas/minhas';
+    _todasVendas = await api('GET', endpoint);
     applyVendasFilter();
   } catch (err) {
     wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
@@ -332,9 +334,10 @@ async function abrirDetalheVenda(id) {
     </table>
     <div class="itens-detalhe-total">Total: ${moeda(venda.valorTotal)}</div>`;
 
-  // Botão cancelar visível só para vendas REALIZADAS
+  // Apenas o MEI pode cancelar vendas.
   const btnCancelar = document.getElementById('btn-cancelar-venda');
-  btnCancelar.classList.toggle('hidden', venda.status !== 'REALIZADA');
+  const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
+  btnCancelar.classList.toggle('hidden', !isMei || venda.status !== 'REALIZADA');
 
   openModal('modal-venda-detalhe');
 }

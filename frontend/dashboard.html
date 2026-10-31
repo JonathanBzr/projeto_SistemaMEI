@@ -436,6 +436,8 @@
 
     const role = localStorage.getItem('mei_role') || '';
     const isMei = role === 'ROLE_MEI';
+    document.getElementById('qb-produto').classList.toggle('hidden', !isMei);
+    document.getElementById('btn-novo-item').classList.toggle('hidden', !isMei);
 
     // Oculta itens restritos para VENDEDOR
     if (!isMei) {

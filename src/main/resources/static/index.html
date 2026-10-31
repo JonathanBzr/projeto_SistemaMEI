@@ -41,6 +41,11 @@
       </button>
     </form>
 
+    <a class="btn btn-outline btn-block" id="google-login"
+       href="http://localhost:8080/oauth2/authorization/google">
+      Entrar com o Google
+    </a>
+
     <!-- Formulário de Cadastro -->
     <form id="form-register" class="auth-form hidden" onsubmit="handleRegister(event)">
       <div class="field">
@@ -69,9 +74,16 @@
   <script src="api.js"></script>
   <script src="auth.js"></script>
   <script>
-    // Redireciona se já estiver logado
-    if (localStorage.getItem('mei_token')) {
-      window.location.href = 'dashboard.html';
+    const queryParams = new URLSearchParams(window.location.search);
+    if (queryParams.has('token')) {
+      const token = queryParams.get('token');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (token) {
+        saveSession({ token });
+        window.location.replace('dashboard.html');
+      }
+    } else if (localStorage.getItem('mei_token')) {
+      window.location.replace('dashboard.html');
     }
 
     function showTab(tab) {
@@ -79,6 +91,7 @@
       document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
       document.getElementById('tab-login').classList.toggle('active', tab === 'login');
       document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+      document.getElementById('google-login').classList.toggle('hidden', tab !== 'login');
     }
 
     function togglePassword(inputId, btn) {
