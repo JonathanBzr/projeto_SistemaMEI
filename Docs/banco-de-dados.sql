@@ -2,6 +2,8 @@
 -- Script de Banco de Dados — Sistema MEI
 -- Banco: PostgreSQL
 -- Gerado a partir das entidades JPA do projeto
+-- AVISO CRITICO: este script executa DROP TABLE ... CASCADE e pode apagar dados.
+-- Revise integralmente e use somente em banco descartavel, com backup verificado.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

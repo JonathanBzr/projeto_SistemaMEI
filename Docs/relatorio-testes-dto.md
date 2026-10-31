@@ -1,5 +1,7 @@
 # Relatório de Testes dos DTOs e Validações — Sistema MEI
 
+> **Registro manual histórico.** Os cenários e resultados abaixo foram executados anteriormente com ferramenta de requisição manual e não representam a suíte automatizada atual. Algumas validações e mensagens podem divergir do código vigente. Para executar e entender os testes atuais, consulte [Development_and_Tests.md](Development_and_Tests.md) e [API_Documentation.md](API_Documentation.md).
+
 Este documento registra a execução e validação das regras de negócio, anotações do **Bean Validation** nos DTOs e a captura centralizada de exceções via `@RestControllerAdvice` no projeto Spring Boot.
 
 ---
