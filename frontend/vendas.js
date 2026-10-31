@@ -22,7 +22,7 @@ async function initPdv() {
     renderPdvGrid(_pdvItens);
   } catch (err) {
     document.getElementById('pdv-product-grid').innerHTML =
-      `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+      `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -30,7 +30,7 @@ async function initPdv() {
 function renderPdvGrid(lista) {
   const grid = document.getElementById('pdv-product-grid');
   if (!lista.length) {
-    grid.innerHTML = '<div class="empty-state"><span>📦</span><p>Nenhum produto disponível</p></div>';
+    grid.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><p>Nenhum produto disponível</p></div>';
     return;
   }
   grid.innerHTML = lista.map(item => `
@@ -237,7 +237,7 @@ function renderCart() {
         </td>
         <td>${moeda(entry.item.precoVenda)}</td>
         <td>${moeda(sub)}</td>
-        <td><button class="btn-remove-cart" onclick="removeFromCart(${entry.item.id})">✕</button></td>
+        <td><button class="btn-remove-cart" onclick="removeFromCart(${entry.item.id})" aria-label="Remover produto"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></td>
       </tr>`;
   }).join('');
 
@@ -250,7 +250,8 @@ async function finalizarVenda() {
   if (_cart.length === 0) return;
 
   const btn = document.getElementById('btn-finalizar-venda');
-  btn.disabled = true; btn.textContent = '⏳ Processando...';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processando...';
 
   const body = {
     clienteId: document.getElementById('pdv-cliente-id').value
@@ -273,7 +274,7 @@ async function finalizarVenda() {
     showToast(formatApiError(err), 'error');
     btn.disabled = false;
   } finally {
-    btn.textContent = '✅ Finalizar venda';
+    btn.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Finalizar venda';
   }
 }
 
@@ -292,7 +293,7 @@ async function loadVendas() {
     _todasVendas = await api('GET', endpoint);
     applyVendasFilter();
   } catch (err) {
-    wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -307,7 +308,7 @@ function applyVendasFilter() {
 function renderVendas(lista) {
   const wrap = document.getElementById('vendas-list');
   if (!lista.length) {
-    wrap.innerHTML = '<div class="empty-state"><span>📋</span><p>Nenhuma venda encontrada</p></div>';
+    wrap.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><p>Nenhuma venda encontrada</p></div>';
     return;
   }
 

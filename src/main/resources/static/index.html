@@ -4,13 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema MEI — Login</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="auth-page">
 
   <div class="auth-card">
     <div class="auth-logo">
-      <div class="logo-icon">⚡</div>
+      <div class="logo-icon"><i class="fa-solid fa-bolt" aria-hidden="true"></i></div>
       <h1>Sistema MEI</h1>
       <p>Gestão simples para o seu negócio</p>
     </div>
@@ -31,19 +32,19 @@
         <label for="login-senha">Senha</label>
         <div class="input-icon-wrap">
           <input type="password" id="login-senha" placeholder="••••••••" required autocomplete="current-password" />
-          <button type="button" class="toggle-pw" onclick="togglePassword('login-senha', this)" aria-label="Mostrar senha">👁</button>
+          <button type="button" class="toggle-pw" onclick="togglePassword('login-senha', this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
         </div>
       </div>
       <div id="login-error" class="alert alert-error hidden"></div>
       <button type="submit" class="btn btn-primary btn-block" id="btn-login">
-        <span class="btn-text">Entrar</span>
+        <span class="btn-text"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Entrar</span>
         <span class="btn-spinner hidden"></span>
       </button>
     </form>
 
     <a class="btn btn-outline btn-block" id="google-login"
        href="http://localhost:8080/oauth2/authorization/google">
-      Entrar com o Google
+      <i class="fa-brands fa-google" aria-hidden="true"></i> Entrar com o Google
     </a>
 
     <!-- Formulário de Cadastro -->
@@ -60,12 +61,12 @@
         <label for="reg-senha">Senha</label>
         <div class="input-icon-wrap">
           <input type="password" id="reg-senha" placeholder="Mínimo 6 caracteres" required autocomplete="new-password" />
-          <button type="button" class="toggle-pw" onclick="togglePassword('reg-senha', this)" aria-label="Mostrar senha">👁</button>
+          <button type="button" class="toggle-pw" onclick="togglePassword('reg-senha', this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
         </div>
       </div>
       <div id="register-error" class="alert alert-error hidden"></div>
       <button type="submit" class="btn btn-primary btn-block" id="btn-register">
-        <span class="btn-text">Criar conta</span>
+        <span class="btn-text"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Criar conta</span>
         <span class="btn-spinner hidden"></span>
       </button>
     </form>
@@ -98,10 +99,12 @@
       const input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        btn.textContent = '🙈';
+        btn.innerHTML = '<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>';
+        btn.setAttribute('aria-label', 'Ocultar senha');
       } else {
         input.type = 'password';
-        btn.textContent = '👁';
+        btn.innerHTML = '<i class="fa-solid fa-eye" aria-hidden="true"></i>';
+        btn.setAttribute('aria-label', 'Mostrar senha');
       }
     }
   </script>

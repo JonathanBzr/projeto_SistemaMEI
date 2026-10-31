@@ -2,7 +2,7 @@
    api.js — Cliente HTTP centralizado para o Sistema MEI
    ============================================================ */
 
-const BASE_URL = '';
+const BASE_URL = window.location.port === '8080' ? '' : 'http://localhost:8080';
 
 /**
  * Realiza uma chamada HTTP à API do Sistema MEI.
