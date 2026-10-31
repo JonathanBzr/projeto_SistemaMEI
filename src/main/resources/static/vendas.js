@@ -170,7 +170,7 @@ document.addEventListener('click', (e) => {
 /* ---- Carrinho ---- */
 function addToCart(itemId) {
   const item = _pdvItens.find(i => i.id === itemId);
-  if (!item || item.qtdEstoque === 0) return;
+  if (!item || item.qtdEstoque <= 0) return;
 
   const existing = _cart.find(c => c.item.id === itemId);
   if (existing) {
@@ -193,10 +193,10 @@ function updateCartQty(itemId, newQty) {
   if (isNaN(qty) || qty < 1) { removeFromCart(itemId); return; }
   if (qty > entry.item.qtdEstoque) {
     showToast(`Estoque disponível: ${entry.item.qtdEstoque}`, 'info');
-    entry.quantidade = entry.item.qtdEstoque;
-  } else {
-    entry.quantidade = qty;
+    renderCart();
+    return;
   }
+  entry.quantidade = qty;
   renderCart();
 }
 
@@ -376,7 +376,8 @@ async function abrirDetalheVenda(id) {
 
 async function cancelarVendaAtual() {
   if (!_vendaAtual) return;
-  if (!confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
+  if (localStorage.getItem('mei_role') !== 'ROLE_MEI') return;
+  if (!window.confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
 
   try {
     const atualizada = await api('PUT', `/api/vendas/${_vendaAtual.id}/cancelar`);
