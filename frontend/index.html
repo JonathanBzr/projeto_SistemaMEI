@@ -64,6 +64,13 @@
           <button type="button" class="toggle-pw" onclick="togglePassword('reg-senha', this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
         </div>
       </div>
+      <div class="field">
+        <label for="confirm-senha">Confirmar senha</label>
+        <div class="input-icon-wrap">
+          <input type="password" id="confirm-senha" placeholder="Digite a senha novamente" required autocomplete="new-password" />
+          <button type="button" class="toggle-pw" onclick="togglePassword('confirm-senha', this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+        </div>
+      </div>
       <div id="register-error" class="alert alert-error hidden"></div>
       <button type="submit" class="btn btn-primary btn-block" id="btn-register">
         <span class="btn-text"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Criar conta</span>
