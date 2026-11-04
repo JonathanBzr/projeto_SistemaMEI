@@ -8,6 +8,7 @@ import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Cliente;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
+import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.model.Venda;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
@@ -34,9 +35,10 @@ public class VendaService {
     private ClienteRepository clienteRepository;
 
     @Transactional
-    public VendaResponseDTO registrarVenda(VendaRequestDTO dto) {
+    public VendaResponseDTO registrarVenda(VendaRequestDTO dto, Usuario vendedor) {
         Venda venda = new Venda();
         venda.setDataHora(LocalDateTime.now());
+        venda.setVendedor(vendedor);
 
         if (dto.clienteId() != null) {
             Cliente cliente = clienteRepository.findById(dto.clienteId())
@@ -101,6 +103,13 @@ public class VendaService {
 
     public List<VendaResponseDTO> listarTodas() {
         return vendaRepository.findAll()
+                .stream()
+                .map(VendaResponseDTO::new)
+                .toList();
+    }
+
+    public List<VendaResponseDTO> listarPorVendedor(Usuario vendedor) {
+        return vendaRepository.findAllByVendedorId(vendedor.getId())
                 .stream()
                 .map(VendaResponseDTO::new)
                 .toList();

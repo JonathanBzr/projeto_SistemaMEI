@@ -13,7 +13,7 @@ async function loadItens() {
     _todosItens = await api('GET', '/api/itens');
     renderItens(_todosItens);
   } catch (err) {
-    wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -22,7 +22,7 @@ function renderItens(lista) {
   const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
 
   if (!lista.length) {
-    wrap.innerHTML = '<div class="empty-state"><span>📦</span><p>Nenhum produto cadastrado</p></div>';
+    wrap.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><p>Nenhum produto cadastrado</p></div>';
     return;
   }
 
@@ -41,9 +41,9 @@ function renderItens(lista) {
       <td>
         <div class="actions">
           <button class="btn btn-outline" style="padding:.35rem .65rem;font-size:.8rem"
-            onclick="openItemModal(${JSON.stringify(item).replace(/"/g, '&quot;')})">✏️ Editar</button>
+            onclick="openItemModal(${JSON.stringify(item).replace(/"/g, '&quot;')})"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Editar</button>
           <button class="btn btn-danger" style="padding:.35rem .65rem;font-size:.8rem"
-            onclick="desativarItem(${item.id}, '${escHtml(item.nome)}')">🗑 Desativar</button>
+            onclick="desativarItem(${item.id}, '${escHtml(item.nome)}')"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Desativar</button>
         </div>
       </td>` : '<td></td>'}
     </tr>

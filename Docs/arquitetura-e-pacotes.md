@@ -1,5 +1,7 @@
 # Estrutura do Projeto, Pacotes e Mapeamento de Classes
 
+> **Documento legado, não atualizado para o estado atual do código.** Nomes de classes, configurações e regras podem estar desatualizados. Consulte [Architecture.md](Architecture.md), [Security_and_RBAC.md](Security_and_RBAC.md) e [API_Documentation.md](API_Documentation.md).
+
 Este documento descreve a arquitetura detalhada do **Sistema MEI**, apresentando a responsabilidade de cada pacote, o papel de cada classe e as validações/regras de negócio aplicadas.
 
 **Versão:** `2.1` — atualizado para refletir o código-fonte real.

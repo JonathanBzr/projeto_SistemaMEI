@@ -57,13 +57,21 @@ async function handleLogin(event) {
 async function handleRegister(event) {
   event.preventDefault();
   hideFieldError('register-error');
+
+  const senha = document.getElementById('reg-senha').value;
+  const confirmarSenha = document.getElementById('confirm-senha').value;
+  if (senha !== confirmarSenha) {
+    showFieldError('register-error', new Error('As senhas não coincidem. Tente novamente.'));
+    return;
+  }
+
   setBtnLoading('btn-register', true);
 
   try {
     const tokenData = await api('POST', '/api/auth/registrar', {
       nome:  document.getElementById('reg-nome').value.trim(),
       email: document.getElementById('reg-email').value.trim(),
-      senha: document.getElementById('reg-senha').value,
+      senha,
     });
     saveSession(tokenData);
     window.location.href = 'dashboard.html';

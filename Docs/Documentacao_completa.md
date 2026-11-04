@@ -1,5 +1,7 @@
 # 🚀 Documentação Mestre — Sistema MEI
 
+> **Documento legado, não atualizado para o estado atual do código.** Consulte [Docs/README.md](README.md) e os guias atuais antes de usar informações sobre endpoints, segurança, validações ou testes. Esta cópia foi preservada como referência histórica.
+
 > Repositório para o projeto em Java, utilizando Frameworks e Spring Boot para as disciplinas de **Sistemas Corporativos** e **Sistemas Web**.
 
 **Status:** `MVP CONCLUÍDO`

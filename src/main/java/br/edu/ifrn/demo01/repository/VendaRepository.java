@@ -7,9 +7,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Repository
 public interface VendaRepository extends JpaRepository<Venda, Long> {
+
+    List<Venda> findAllByVendedorId(Long vendedorId);
 
     @Query("""
         SELECT COALESCE(SUM(v.valorTotal), 0)

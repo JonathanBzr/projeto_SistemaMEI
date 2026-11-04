@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: sistema_mei
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "01143794"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
     ports:
       - "5432:5432"
     volumes:
