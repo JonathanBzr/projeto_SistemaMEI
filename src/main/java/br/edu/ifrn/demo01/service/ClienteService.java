@@ -2,6 +2,7 @@ package br.edu.ifrn.demo01.service;
 
 import br.edu.ifrn.demo01.dto.ClienteRequestDTO;
 import br.edu.ifrn.demo01.dto.ClienteResponseDTO;
+import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Cliente;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class ClienteService {
 
     public ClienteResponseDTO criar(ClienteRequestDTO dto) {
         if (clienteRepository.existsByCpfCnpj(dto.cpfCnpj())) {
-            throw new IllegalArgumentException("Já existe um cliente cadastrado com este CPF/CNPJ.");
+            throw new RegraNegocioException("Já existe um cliente cadastrado com este CPF/CNPJ.");
         }
 
         Cliente cliente = new Cliente();

@@ -8,5 +8,5 @@ public record ErroResposta(
     Integer status,
     String erro,
     String mensagem,
-    List<String> detalhes
+    List<ErroCampoDTO> detalhes
 ) {}
