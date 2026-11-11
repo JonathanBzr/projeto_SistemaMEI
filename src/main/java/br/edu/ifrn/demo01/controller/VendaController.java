@@ -6,6 +6,8 @@ import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.service.VendaService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -52,8 +54,8 @@ public class VendaController {
     @GetMapping("/faturamento")
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<FaturamentoResponseDTO> obterFaturamento(
-            @RequestParam int ano,
-            @RequestParam(required = false) Integer mes) {
+            @RequestParam @Min(2000) @Max(2100) int ano,
+            @RequestParam(required = false) @Min(1) @Max(12) Integer mes) {
         return ResponseEntity.ok(vendaService.obterRelatorioFaturamento(ano, mes));
     }
 
