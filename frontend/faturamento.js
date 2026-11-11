@@ -61,8 +61,8 @@ function renderFaturamento(data) {
   const alerta = document.getElementById('fat-alerta');
   alerta.classList.toggle('hidden', pct < 70);
   if (pct >= 90) {
-    alerta.textContent = '🚨 Atenção: você atingiu ' + pct.toFixed(1) + '% do limite anual do MEI! Considere orientação contábil.';
+    alerta.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Atenção: você atingiu ' + pct.toFixed(1) + '% do limite anual do MEI! Considere orientação contábil.';
   } else if (pct >= 70) {
-    alerta.textContent = '⚠️ Você utilizou ' + pct.toFixed(1) + '% do limite anual do MEI. Fique atento ao faturamento.';
+    alerta.innerHTML = '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Você utilizou ' + pct.toFixed(1) + '% do limite anual do MEI. Fique atento ao faturamento.';
   }
 }

@@ -92,6 +92,34 @@ class RbacAuthorizationTests {
     }
 
     @Test
+    void vendedorListaSomenteSuasVendas() throws Exception {
+        MvcResult vendaDoVendedor = mockMvc.perform(post("/api/vendas")
+                        .header("Authorization", bearer(tokenVendedor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"itens\":[{\"itemId\":" + itemId + ",\"quantidade\":1}]}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number vendaDoVendedorId = com.jayway.jsonpath.JsonPath.read(
+                vendaDoVendedor.getResponse().getContentAsString(), "$.id");
+
+        String tokenOutroVendedor = criarUsuario("outro-vendedor@example.test", Role.ROLE_VENDEDOR);
+        mockMvc.perform(post("/api/vendas")
+                        .header("Authorization", bearer(tokenOutroVendedor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"itens\":[{\"itemId\":" + itemId + ",\"quantidade\":1}]}"))
+                .andExpect(status().isCreated());
+
+        MvcResult resultado = mockMvc.perform(get("/api/vendas/minhas")
+                        .header("Authorization", bearer(tokenVendedor)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String vendas = resultado.getResponse().getContentAsString();
+        assertEquals(1, ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$.length()")).intValue());
+        assertEquals(vendaDoVendedorId.intValue(),
+                ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$[0].id")).intValue());
+    }
+
+    @Test
     void registroPublicoNaoPermiteEscolherRole() throws Exception {
         MvcResult resultado = mockMvc.perform(post("/api/auth/registrar")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -160,6 +188,19 @@ class RbacAuthorizationTests {
         mockMvc.perform(get("/api/vendas")
                         .header("Authorization", bearer(tokenMei)))
                 .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/vendas/minhas")
+                        .header("Authorization", bearer(tokenMei)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void cadastroDeItemRejeitaPrecoCustoOuEstoqueZero() throws Exception {
+        mockMvc.perform(post("/api/itens")
+                        .header("Authorization", bearer(tokenMei))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Item inválido\",\"sku\":\"SKU-ZERO\",\"precoVenda\":0,\"custo\":0,\"qtdEstoque\":0}"))
+                .andExpect(status().isBadRequest());
     }
 
     private String criarUsuario(String email, Role role) {

@@ -2,10 +2,23 @@
 
 **Nome do Produto:** Sistema MEI
 **Tipo:** API RESTful para gestão simplificada de pequenos negócios
-**Status do Projeto:** `MVP CONCLUÍDO`
-**Versão:** `1.2.0`
+**Status do Projeto:** `MVP PARCIALMENTE IMPLEMENTADO`
+**Versão:** `1.3.0`
 **Data da Última Atualização:** Outubro de 2026
-**Tecnologias Base:** Java 17, Spring Boot 3.2.5, Spring Security, JWT (JJWT 0.11.5), Spring Data JPA e PostgreSQL. H2 é reservado aos testes automatizados.
+**Tecnologias Base:** Java 17, Spring Boot 3.2.5, Spring Security, JWT (JJWT 0.11.5), OAuth2/OIDC Google, Spring Data JPA e PostgreSQL. H2 é reservado aos testes automatizados.
+
+> **Como interpretar este PRD:** os requisitos abaixo registram o escopo desejado do produto e não significam que todas as funcionalidades estejam implementadas. Use a tabela de estado atual e a documentação técnica em `Docs/` para confirmar o comportamento disponível.
+
+| Área | Estado verificado |
+|---|---|
+| Autenticação | Login/registro por e-mail e senha com JWT e login Google via OAuth2/OIDC implementados. |
+| RBAC | Roles MEI e Vendedor aplicadas nos endpoints e cobertas por testes automatizados. |
+| Itens/estoque | Cadastro, consulta, atualização e desativação lógica de itens; baixa em venda e restauração no cancelamento. |
+| Clientes | Cadastro, listagem e busca por ID; atualização e exclusão não implementadas. |
+| Vendas | Registro, listagem geral para MEI, listagem própria para vendedor, cancelamento e recibo implementados. |
+| Financeiro | Relatório de faturamento por ano e mês opcional; não há fluxo de caixa com intervalo de datas. |
+| Erros/concorrência | Validações e regras de negócio retornam resposta padronizada 400; `@Version` existe, sem tratamento específico de conflito 409. |
+| Swagger/OpenAPI | Não configurado no projeto. |
 
 ---
 
@@ -80,21 +93,21 @@ O sistema é destinado principalmente a:
 
 # 5. Escopo do Produto
 
-## 5.1. MVP — Fase 1
+## 5.1. MVP — Fase 1 (escopo de produto)
 
-O MVP contempla as seguintes funcionalidades:
+Esta seção descreve o escopo do MVP. Consulte o estado verificado no início do documento antes de considerar qualquer requisito como entregue.
 
 ### Segurança
 
 * autenticação por e-mail e senha;
 * geração de token JWT;
-* autenticação stateless;
+* autenticação JWT para chamadas da API; o fluxo OAuth2 utiliza sessão `IF_REQUIRED`;
 * controle de acesso baseado em perfil;
 * armazenamento seguro de senhas utilizando hash BCrypt.
 
 ### Cadastros
 
-* gerenciamento de usuários;
+* cadastro público de usuários vendedores; gerenciamento administrativo de usuários é futuro;
 * gerenciamento de produtos/itens;
 * gerenciamento de clientes.
 
@@ -178,18 +191,18 @@ O sistema possui dois perfis principais:
 ## 7.1. Permissões
 
 | Funcionalidade              | MEI | Vendedor |
-| --------------------------- | :-: | :------: |
-| Login                       |  ✅  |     ✅    |
-| Gerenciar produtos          |  ✅  |     ❌    |
-| Alterar estoque manualmente |  ✅  |     ❌    |
-| Cadastrar clientes          |  ✅  |     ✅    |
-| Consultar estoque           |  ✅  |     ✅    |
-| Registrar venda             |  ✅  |     ✅    |
-| Cancelar venda              |  ✅  |     ❌    |
-| Emitir recibo               |  ✅  |     ✅    |
-| Consultar fluxo de caixa    |  ✅  |     ❌    |
-| Consultar faturamento       |  ✅  |     ❌    |
-| Gerenciar usuários          |  ✅  |     ❌    |
+| --------------------------- | --- | -------- |
+| Login                       | Sim | Sim |
+| Gerenciar produtos          | Sim | Não |
+| Alterar estoque manualmente | Sim | Não |
+| Cadastrar clientes          | Sim | Sim |
+| Consultar estoque           | Sim | Sim |
+| Registrar venda             | Sim | Sim |
+| Cancelar venda              | Sim | Não |
+| Emitir recibo               | Sim | Sim |
+| Consultar fluxo de caixa    | Requisito futuro | Requisito futuro |
+| Consultar faturamento       | Sim | Não |
+| Gerenciar usuários          | Requisito futuro | Requisito futuro |
 
 ---
 
@@ -752,7 +765,7 @@ O código deve seguir princípios de:
 
 ## RNF06 — Documentação
 
-A API conta com suporte ao OpenAPI/Swagger via Springdoc (dependência a ser adicionada ao `pom.xml` se ainda não presente).
+OpenAPI/Swagger é um requisito futuro. A dependência Springdoc não está configurada no `pom.xml` atual.
 
 A documentação deve apresentar:
 
@@ -783,24 +796,24 @@ A aplicação deve registrar informações suficientes para investigação de er
 
 # 23. Backlog do MVP
 
-| ID   | Módulo       | História                            | Prioridade | Status    |
-| ---- | ------------ | ----------------------------------- | ---------- | --------- |
-| US01 | Auth         | Realizar login                      | Must       | Concluído |
-| US02 | Auth         | Controlar permissões por perfil     | Must       | Concluído |
-| US03 | Produtos     | Gerenciar produtos                  | Must       | Concluído |
-| US04 | Clientes     | Gerenciar clientes                  | Must       | Concluído |
-| US05 | Estoque      | Consultar estoque                   | Must       | Concluído |
-| US06 | Estoque      | Atualizar estoque                   | Must       | Concluído |
-| US07 | Vendas       | Registrar venda                     | Must       | Concluído |
-| US08 | Vendas       | Validar estoque                     | Must       | Concluído |
-| US09 | Vendas       | Cancelar venda                      | Must       | Concluído |
-| US10 | Vendas       | Restaurar estoque após cancelamento | Must       | Concluído |
-| US11 | Recibos      | Gerar recibo                        | Should     | Concluído |
-| US12 | Financeiro   | Consultar fluxo de caixa            | Must       | Concluído |
-| US13 | MEI          | Consultar faturamento               | Must       | Concluído |
-| US14 | Segurança    | Tratar JWT expirado                 | Must       | Concluído |
-| US15 | Erros        | Padronizar respostas de exceção     | Must       | Concluído |
-| US16 | Concorrência | Detectar conflitos de atualização   | Must       | Concluído |
+| ID   | Módulo       | História                            | Prioridade | Estado verificado |
+| ---- | ------------ | ----------------------------------- | ---------- | ----------------- |
+| US01 | Auth         | Realizar login                      | Must       | Implementado (JWT e Google OIDC) |
+| US02 | Auth         | Controlar permissões por perfil     | Must       | Implementado |
+| US03 | Produtos     | Gerenciar produtos                  | Must       | Implementado |
+| US04 | Clientes     | Gerenciar clientes                  | Must       | Parcial: criar e consultar |
+| US05 | Estoque      | Consultar estoque                   | Must       | Implementado via itens |
+| US06 | Estoque      | Atualizar estoque                   | Must       | Implementado via atualização de item e vendas |
+| US07 | Vendas       | Registrar venda                     | Must       | Implementado |
+| US08 | Vendas       | Validar estoque                     | Must       | Implementado |
+| US09 | Vendas       | Cancelar venda                      | Must       | Implementado |
+| US10 | Vendas       | Restaurar estoque após cancelamento | Must       | Implementado |
+| US11 | Recibos      | Gerar recibo                        | Should     | Implementado como texto simples |
+| US12 | Financeiro   | Consultar fluxo de caixa            | Must       | Planejado; existe relatório de faturamento, não fluxo de caixa |
+| US13 | MEI          | Consultar faturamento               | Must       | Implementado |
+| US14 | Segurança    | Tratar JWT expirado                 | Must       | Implementado pelo validador; sem teste específico |
+| US15 | Erros        | Padronizar respostas de exceção     | Must       | Parcial: validação e regra de negócio |
+| US16 | Concorrência | Detectar conflitos de atualização   | Must       | Parcial: `@Version`, sem resposta 409 específica |
 
 ---
 
@@ -811,7 +824,7 @@ O MVP será considerado concluído quando:
 * [x] autenticação estiver funcionando;
 * [x] autorização por perfil estiver funcionando;
 * [x] CRUD de produtos estiver funcionando;
-* [x] CRUD de clientes estiver funcionando;
+* [ ] CRUD completo de clientes estiver funcionando;
 * [x] estoque estiver sendo controlado;
 * [x] vendas estiverem sendo registradas;
 * [x] estoque estiver sendo baixado automaticamente;
@@ -819,12 +832,12 @@ O MVP será considerado concluído quando:
 * [x] cancelamento estiver funcionando;
 * [x] estoque estiver sendo restaurado;
 * [x] recibos estiverem disponíveis;
-* [x] fluxo de caixa estiver funcionando;
+* [ ] fluxo de caixa estiver funcionando;
 * [x] validações Bean Validation estiverem funcionando;
-* [x] tratamento global de exceções estiver funcionando;
+* [ ] tratamento global de exceções cobrir todos os tipos de erro previstos;
 * [x] JWT estiver sendo validado;
 * [x] permissões estiverem sendo aplicadas;
-* [x] documentação Swagger estiver disponível;
+* [ ] documentação Swagger estiver disponível;
 * [x] testes das principais regras de negócio estiverem executados.
 
 ---

@@ -13,7 +13,7 @@ async function loadClientes() {
     _todosClientes = await api('GET', '/api/clientes');
     renderClientes(_todosClientes);
   } catch (err) {
-    wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -21,7 +21,7 @@ function renderClientes(lista) {
   const wrap = document.getElementById('clientes-list');
 
   if (!lista.length) {
-    wrap.innerHTML = '<div class="empty-state"><span>👥</span><p>Nenhum cliente cadastrado</p></div>';
+    wrap.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-user-group" aria-hidden="true"></i></span><p>Nenhum cliente cadastrado</p></div>';
     return;
   }
 
@@ -33,7 +33,7 @@ function renderClientes(lista) {
       <td>${escHtml(c.email || '—')}</td>
       <td>
         <button class="btn btn-outline" style="padding:.35rem .65rem;font-size:.8rem"
-          onclick="verCliente(${c.id})">👁 Ver</button>
+          onclick="verCliente(${c.id})"><i class="fa-solid fa-eye" aria-hidden="true"></i> Ver</button>
       </td>
     </tr>
   `).join('');

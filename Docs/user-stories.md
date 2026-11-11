@@ -1,202 +1,128 @@
-# User Stories — Sistema MEI
+# Histórias de usuário — Sistema MEI
 
-> Documento derivado do PRD (v1.2.0) contendo as histórias de usuário do MVP no formato:
-> **Como um** [persona] · **Eu quero** [ação] · **Para que** [benefício]
+Este documento mantém as histórias de produto e registra o estado conferido no código. “Parcial” significa que existe uma parte da capacidade descrita; “Planejado” identifica requisitos sem implementação correspondente.
 
----
+## Autenticação e segurança
 
-## 🔐 Módulo: Autenticação
+### US01 — Realizar login
+**Prioridade:** Must · **Estado:** Implementado
 
-### US01 — Realizar Login
-**Prioridade:** Must · **Status:** ✅ Concluído
+Como usuário MEI ou vendedor, quero entrar com e-mail e senha para acessar as funcionalidades permitidas. O backend retorna um JWT; as senhas são armazenadas com BCrypt.
 
-> **Como um** usuário do sistema (MEI ou Vendedor)
-> **Eu quero** realizar login utilizando e-mail e senha
-> **Para que** eu possa acessar as funcionalidades da API de forma segura e autenticada.
+### US02 — Controlar permissões por perfil
+**Prioridade:** Must · **Estado:** Implementado
 
----
+Como MEI, quero que as operações sejam autorizadas por perfil para que vendedores não executem ações administrativas. Os controllers aplicam regras para `ROLE_MEI` e `ROLE_VENDEDOR`.
 
-### US02 — Controlar Permissões por Perfil
-**Prioridade:** Must · **Status:** ✅ Concluído
+### US14 — Rejeitar JWT inválido ou expirado
+**Prioridade:** Must · **Estado:** Implementado; sem teste automatizado específico de expiração
 
-> **Como um** MEI (administrador do negócio)
-> **Eu quero** que o sistema controle o acesso aos endpoints de acordo com o perfil do usuário
-> **Para que** vendedores não executem operações administrativas indevidas e a integridade das informações seja preservada.
+Como desenvolvedor, quero que tokens inválidos ou expirados não autentiquem a requisição. `JwtService` valida a assinatura e a expiração; a chamada protegida sem autenticação válida é rejeitada.
 
----
+### US17 — Entrar com Google
+**Prioridade:** Should · **Estado:** Implementado
 
-### US14 — Tratar JWT Expirado
-**Prioridade:** Must · **Status:** ✅ Concluído
+Como usuário, quero autenticar com minha conta Google para acessar o sistema sem cadastrar senha local. O login usa OAuth2/OIDC; novos usuários são criados com perfil vendedor.
 
-> **Como um** desenvolvedor responsável pela segurança da API
-> **Eu quero** que tokens JWT expirados sejam detectados e rejeitados com `401 Unauthorized`
-> **Para que** sessões inválidas não comprometam a segurança do sistema e o cliente receba um erro claro.
+## Produtos e estoque
 
----
+### US03 — Gerenciar produtos
+**Prioridade:** Must · **Estado:** Implementado
 
-## 📦 Módulo: Produtos
+Como MEI, quero cadastrar, consultar, atualizar e desativar produtos para manter o catálogo atualizado. A desativação é lógica.
 
-### US03 — Gerenciar Produtos
-**Prioridade:** Must · **Status:** ✅ Concluído
+### US05 — Consultar estoque
+**Prioridade:** Must · **Estado:** Implementado
 
-> **Como um** MEI (proprietário do negócio)
-> **Eu quero** cadastrar, consultar, atualizar e desativar produtos
-> **Para que** eu mantenha um catálogo organizado, atualizado e coerente com a realidade do meu negócio.
+Como MEI ou vendedor, quero consultar os itens e suas quantidades disponíveis antes de registrar uma venda.
 
----
+### US06 — Atualizar estoque
+**Prioridade:** Must · **Estado:** Implementado por atualização de item
 
-## 👥 Módulo: Clientes
+Como MEI, quero corrigir a quantidade em estoque atualizando os dados do item. Não há endpoint separado para ajuste de estoque.
 
-### US04 — Gerenciar Clientes
-**Prioridade:** Must · **Status:** ✅ Concluído
+## Clientes
 
-> **Como um** MEI ou Vendedor
-> **Eu quero** cadastrar e consultar clientes
-> **Para que** eu possa identificar compradores, vincular vendas e manter um histórico de relacionamento.
+### US04 — Cadastrar e consultar clientes
+**Prioridade:** Must · **Estado:** Parcial — criar, listar e buscar por ID disponíveis
 
----
+Como MEI ou vendedor, quero cadastrar e consultar clientes para associá-los às vendas. Atualização e exclusão de clientes não estão disponíveis.
 
-## 📊 Módulo: Estoque
+## Vendas e recibos
 
-### US05 — Consultar Estoque
-**Prioridade:** Must · **Status:** ✅ Concluído
+### US07 — Registrar venda
+**Prioridade:** Must · **Estado:** Implementado
 
-> **Como um** MEI ou Vendedor
-> **Eu quero** consultar a quantidade disponível de cada produto
-> **Para que** eu saiba o que está disponível para venda antes de fechar um pedido.
+Como MEI ou vendedor, quero registrar uma venda com um ou mais itens e cliente opcional. O backend calcula subtotais e total e associa a venda ao usuário autenticado.
 
----
+### US08 — Validar estoque na venda
+**Prioridade:** Must · **Estado:** Implementado
 
-### US06 — Atualizar Estoque
-**Prioridade:** Must · **Status:** ✅ Concluído
+Como usuário que registra uma venda, quero que o sistema rejeite itens inativos ou quantidades acima do estoque disponível para preservar a integridade dos saldos.
 
-> **Como um** MEI
-> **Eu quero** realizar ajustes manuais na quantidade em estoque
-> **Para que** eu corrija divergências de inventário, registre entradas de mercadoria e mantenha o estoque fiel à realidade.
+### US09 — Cancelar venda
+**Prioridade:** Must · **Estado:** Implementado para MEI
 
----
+Como MEI, quero cancelar uma venda registrada para corrigir uma operação. Uma venda já cancelada não pode ser cancelada novamente.
 
-## 🛒 Módulo: Vendas
+### US10 — Restaurar estoque após cancelamento
+**Prioridade:** Must · **Estado:** Implementado
 
-### US07 — Registrar Venda
-**Prioridade:** Must · **Status:** ✅ Concluído
+Como MEI, quero que o cancelamento de uma venda devolva ao estoque as quantidades anteriormente vendidas.
 
-> **Como um** MEI ou Vendedor
-> **Eu quero** registrar uma venda contendo um ou mais itens, com cliente opcional
-> **Para que** a operação comercial seja registrada de forma estruturada, com cálculos automáticos de subtotal e total.
+### US11 — Emitir recibo
+**Prioridade:** Should · **Estado:** Implementado como texto simples
 
----
+Como MEI ou vendedor, quero emitir um recibo textual de uma venda como comprovante da operação.
 
-### US08 — Validar Estoque na Venda
-**Prioridade:** Must · **Status:** ✅ Concluído
+## Faturamento, erros e concorrência
 
-> **Como um** MEI
-> **Eu quero** que o sistema bloqueie vendas quando não houver estoque suficiente
-> **Para que** eu evite vender produtos indisponíveis e mantenha a consistência do inventário.
+### US12 — Consultar fluxo de caixa
+**Prioridade:** Must · **Estado:** Planejado
 
----
+Como MEI, quero consultar entradas e saídas dentro de um período para acompanhar o caixa. O código atual oferece relatório de faturamento por ano e mês opcional, não um fluxo de caixa com intervalo de datas.
 
-### US09 — Cancelar Venda
-**Prioridade:** Must · **Status:** ✅ Concluído
+### US13 — Consultar faturamento
+**Prioridade:** Must · **Estado:** Implementado
 
-> **Como um** MEI
-> **Eu quero** cancelar uma venda registrada
-> **Para que** eu possa corrigir erros operacionais ou atender devoluções, mantendo o histórico consistente.
+Como MEI, quero consultar faturamento, quantidade de vendas, ticket médio e percentual do limite anual para acompanhar o negócio.
 
----
+### US15 — Padronizar respostas de erro
+**Prioridade:** Must · **Estado:** Parcial
 
-### US10 — Restaurar Estoque após Cancelamento
-**Prioridade:** Must · **Status:** ✅ Concluído
+Como consumidor da API, quero respostas previsíveis para validações e regras de negócio. O handler atual padroniza esses casos; não trata globalmente todos os tipos de erro previstos nos requisitos.
 
-> **Como um** MEI
-> **Eu quero** que o estoque seja automaticamente restaurado ao cancelar uma venda
-> **Para que** as quantidades dos produtos voltem a ficar disponíveis para novas vendas sem necessidade de ajuste manual.
+### US16 — Tratar conflitos de concorrência
+**Prioridade:** Must · **Estado:** Parcial
 
----
+Como MEI, quero que alterações concorrentes não sobrescrevam dados silenciosamente. A entidade `Item` usa `@Version`, mas não há tratamento específico configurado para responder `409 Conflict`.
 
-## 🧾 Módulo: Recibos
+## Resumo
 
-### US11 — Gerar Recibo
-**Prioridade:** Should · **Status:** ✅ Concluído
-
-> **Como um** MEI ou Vendedor
-> **Eu quero** emitir um recibo simplificado de uma venda
-> **Para que** o cliente tenha um comprovante da operação e o negócio mantenha o registro documental da transação.
-
----
-
-## 💰 Módulo: Financeiro
-
-### US12 — Consultar Fluxo de Caixa
-**Prioridade:** Must · **Status:** ✅ Concluído
-
-> **Como um** MEI
-> **Eu quero** consultar o total de vendas em um período informado
-> **Para que** eu acompanhe as receitas geradas pelo negócio e apoie decisões financeiras básicas.
-
----
-
-## 📈 Módulo: Controle MEI
-
-### US13 — Consultar Faturamento
-**Prioridade:** Must · **Status:** ✅ Concluído
-
-> **Como um** MEI
-> **Eu quero** acompanhar o faturamento acumulado no período e o percentual utilizado do limite configurado
-> **Para que** eu saiba quando estou me aproximando do teto de faturamento e possa agir antes de ultrapassá-lo.
-
----
-
-## ⚠️ Módulo: Tratamento de Erros
-
-### US15 — Padronizar Respostas de Exceção
-**Prioridade:** Must · **Status:** ✅ Concluído
-
-> **Como um** desenvolvedor que consome a API
-> **Eu quero** receber respostas de erro padronizadas com `timestamp`, `status`, `erro`, `mensagem` e `detalhes`
-> **Para que** eu trate falhas de forma previsível e consistente em aplicações clientes.
-
----
-
-## 🔄 Módulo: Concorrência
-
-### US16 — Detectar Conflitos de Atualização
-**Prioridade:** Must · **Status:** ✅ Concluído
-
-> **Como um** MEI
-> **Eu quero** que o sistema detecte alterações concorrentes no estoque e retorne `409 Conflict`
-> **Para que** duas operações simultâneas não gerem inconsistências ou sobrescrevam dados uns dos outros.
-
----
-
-## 📋 Resumo das User Stories
-
-| ID | Módulo | Persona principal | Prioridade | Status |
-|:--:|:--|:--|:--:|:--:|
-| US01 | Auth | Usuário | Must | ✅ |
-| US02 | Auth | MEI | Must | ✅ |
-| US03 | Produtos | MEI | Must | ✅ |
-| US04 | Clientes | MEI / Vendedor | Must | ✅ |
-| US05 | Estoque | MEI / Vendedor | Must | ✅ |
-| US06 | Estoque | MEI | Must | ✅ |
-| US07 | Vendas | MEI / Vendedor | Must | ✅ |
-| US08 | Vendas | MEI | Must | ✅ |
-| US09 | Vendas | MEI | Must | ✅ |
-| US10 | Vendas | MEI | Must | ✅ |
-| US11 | Recibos | MEI / Vendedor | Should | ✅ |
-| US12 | Financeiro | MEI | Must | ✅ |
-| US13 | MEI | MEI | Must | ✅ |
-| US14 | Segurança | Desenvolvedor | Must | ✅ |
-| US15 | Erros | Desenvolvedor | Must | ✅ |
-| US16 | Concorrência | MEI | Must | ✅ |
-
----
-
-## 🧭 Personas Utilizadas
+| ID | Módulo | Estado |
+|---|---|---|
+| US01 | Autenticação local | Implementado |
+| US02 | RBAC | Implementado |
+| US03 | Produtos | Implementado |
+| US04 | Clientes | Parcial |
+| US05 | Consulta de estoque | Implementado |
+| US06 | Ajuste de estoque | Implementado por atualização de item |
+| US07 | Registro de venda | Implementado |
+| US08 | Validação de estoque | Implementado |
+| US09 | Cancelamento | Implementado |
+| US10 | Restauração de estoque | Implementado |
+| US11 | Recibo | Implementado |
+| US12 | Fluxo de caixa | Planejado |
+| US13 | Faturamento | Implementado |
+| US14 | JWT expirado | Implementado; sem teste específico |
+| US15 | Respostas de erro | Parcial |
+| US16 | Concorrência | Parcial |
+| US17 | Google OIDC | Implementado |
+
+## Personas
 
 | Persona | Descrição |
-|:--|:--|
-| **MEI** | Proprietário/administrador do negócio, com acesso completo às funcionalidades. |
-| **Vendedor** | Usuário responsável pelas operações de venda e consulta. |
-| **Usuário** | Genérico — qualquer pessoa autenticada no sistema (MEI ou Vendedor). |
-| **Desenvolvedor** | Consumidor técnico da API (clientes web/mobile/integrações). |
+|---|---|
+| MEI | Proprietário/administrador do negócio; perfil administrativo `ROLE_MEI`. |
+| Vendedor | Usuário operacional; perfil `ROLE_VENDEDOR`. |
+| Desenvolvedor | Consumidor técnico da API. |

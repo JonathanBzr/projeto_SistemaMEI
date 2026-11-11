@@ -18,14 +18,11 @@ async function initPdv() {
     '<div class="loading-state">Carregando produtos...</div>';
 
   try {
-    [_pdvItens, _pdvClientes] = await Promise.all([
-      api('GET', '/api/itens'),
-      api('GET', '/api/clientes'),
-    ]);
+    _pdvItens = await api('GET', '/api/itens');
     renderPdvGrid(_pdvItens);
   } catch (err) {
     document.getElementById('pdv-product-grid').innerHTML =
-      `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+      `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -33,7 +30,7 @@ async function initPdv() {
 function renderPdvGrid(lista) {
   const grid = document.getElementById('pdv-product-grid');
   if (!lista.length) {
-    grid.innerHTML = '<div class="empty-state"><span>📦</span><p>Nenhum produto disponível</p></div>';
+    grid.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><p>Nenhum produto disponível</p></div>';
     return;
   }
   grid.innerHTML = lista.map(item => `
@@ -87,41 +84,73 @@ function searchItensPdv(val) {
 
 /* ---- Busca de clientes ---- */
 let _pdvClienteSearchTimeout;
+let _pdvClienteSearchId = 0;
+
 function searchClientesPdv(val) {
   clearTimeout(_pdvClienteSearchTimeout);
   const dd = document.getElementById('pdv-cliente-dropdown');
-  if (!val.trim()) { dd.classList.add('hidden'); return; }
+  const searchId = ++_pdvClienteSearchId;
+  const query = val.trim().toLocaleLowerCase('pt-BR');
 
-  _pdvClienteSearchTimeout = setTimeout(() => {
-    const q = val.toLowerCase();
-    const res = _pdvClientes.filter(c =>
-      c.nome.toLowerCase().includes(q) || (c.cpfCnpj || '').includes(q)
-    ).slice(0, 6);
+  if (!query) {
+    dd.classList.add('hidden');
+    return;
+  }
 
-    if (!res.length) {
-      dd.innerHTML = '<div class="search-dropdown-item" style="color:var(--text-muted)">Nenhum resultado</div>';
-    } else {
-      dd.innerHTML = res.map(c => `
-        <div class="search-dropdown-item" onclick="selectClientePdv(${c.id}, '${escHtml(c.nome)}')">
-          <strong>${escHtml(c.nome)}</strong>
-          <small>${formatDoc(c.cpfCnpj)}</small>
-        </div>
-      `).join('');
+  _clienteSel = null;
+  document.getElementById('pdv-cliente-id').value = '';
+  document.getElementById('pdv-cliente-selected').classList.add('hidden');
+  dd.innerHTML = '<div class="search-dropdown-item">Buscando clientes...</div>';
+  dd.classList.remove('hidden');
+
+  _pdvClienteSearchTimeout = setTimeout(async () => {
+    try {
+      _pdvClientes = await api('GET', '/api/clientes');
+      if (searchId !== _pdvClienteSearchId) return;
+
+      const cpfQuery = query.replace(/\D/g, '');
+      const res = _pdvClientes.filter(cliente => {
+        const nomeMatches = (cliente.nome || '').toLocaleLowerCase('pt-BR').includes(query);
+        const cpf = (cliente.cpfCnpj || '').replace(/\D/g, '');
+        return nomeMatches || (cpfQuery.length > 0 && cpf.includes(cpfQuery));
+      }).slice(0, 6);
+
+      if (!res.length) {
+        dd.innerHTML = '<div class="search-dropdown-item" style="color:var(--text-muted)">Nenhum resultado</div>';
+      } else {
+        dd.innerHTML = res.map(cliente => `
+          <div class="search-dropdown-item" onclick="selectClientePdv(${cliente.id})">
+            <strong>${escHtml(cliente.nome)}</strong>
+            <small>${formatDoc(cliente.cpfCnpj)}</small>
+          </div>
+        `).join('');
+      }
+    } catch (error) {
+      if (searchId !== _pdvClienteSearchId) return;
+      dd.innerHTML = `<div class="search-dropdown-item" style="color:var(--text-muted)">${escHtml(formatApiError(error))}</div>`;
     }
-    dd.classList.remove('hidden');
-  }, 220);
+  }, 250);
 }
 
-function selectClientePdv(id, nome) {
-  _clienteSel = id;
-  document.getElementById('pdv-cliente-nome').textContent = nome;
+function selectClientePdv(id) {
+  const cliente = _pdvClientes.find(candidate => candidate.id === id);
+  if (!cliente) return;
+
+  clearTimeout(_pdvClienteSearchTimeout);
+  _pdvClienteSearchId++;
+  _clienteSel = cliente.id;
+  document.getElementById('pdv-cliente-id').value = cliente.id;
+  document.getElementById('pdv-cliente-nome').textContent = cliente.nome;
   document.getElementById('pdv-cliente-selected').classList.remove('hidden');
   document.getElementById('pdv-cliente-search').value = '';
   closeDropdown('pdv-cliente-dropdown');
 }
 
 function clearClientePdv() {
+  clearTimeout(_pdvClienteSearchTimeout);
+  _pdvClienteSearchId++;
   _clienteSel = null;
+  document.getElementById('pdv-cliente-id').value = '';
   document.getElementById('pdv-cliente-selected').classList.add('hidden');
   document.getElementById('pdv-cliente-search').value = '';
 }
@@ -141,7 +170,7 @@ document.addEventListener('click', (e) => {
 /* ---- Carrinho ---- */
 function addToCart(itemId) {
   const item = _pdvItens.find(i => i.id === itemId);
-  if (!item || item.qtdEstoque === 0) return;
+  if (!item || item.qtdEstoque <= 0) return;
 
   const existing = _cart.find(c => c.item.id === itemId);
   if (existing) {
@@ -164,10 +193,10 @@ function updateCartQty(itemId, newQty) {
   if (isNaN(qty) || qty < 1) { removeFromCart(itemId); return; }
   if (qty > entry.item.qtdEstoque) {
     showToast(`Estoque disponível: ${entry.item.qtdEstoque}`, 'info');
-    entry.quantidade = entry.item.qtdEstoque;
-  } else {
-    entry.quantidade = qty;
+    renderCart();
+    return;
   }
+  entry.quantidade = qty;
   renderCart();
 }
 
@@ -208,7 +237,7 @@ function renderCart() {
         </td>
         <td>${moeda(entry.item.precoVenda)}</td>
         <td>${moeda(sub)}</td>
-        <td><button class="btn-remove-cart" onclick="removeFromCart(${entry.item.id})">✕</button></td>
+        <td><button class="btn-remove-cart" onclick="removeFromCart(${entry.item.id})" aria-label="Remover produto"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></td>
       </tr>`;
   }).join('');
 
@@ -221,10 +250,13 @@ async function finalizarVenda() {
   if (_cart.length === 0) return;
 
   const btn = document.getElementById('btn-finalizar-venda');
-  btn.disabled = true; btn.textContent = '⏳ Processando...';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processando...';
 
   const body = {
-    clienteId: _clienteSel || null,
+    clienteId: document.getElementById('pdv-cliente-id').value
+      ? Number(document.getElementById('pdv-cliente-id').value)
+      : null,
     itens: _cart.map(c => ({ itemId: c.item.id, quantidade: c.quantidade })),
   };
 
@@ -242,7 +274,7 @@ async function finalizarVenda() {
     showToast(formatApiError(err), 'error');
     btn.disabled = false;
   } finally {
-    btn.textContent = '✅ Finalizar venda';
+    btn.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Finalizar venda';
   }
 }
 
@@ -256,10 +288,12 @@ async function loadVendas() {
   wrap.innerHTML = '<div class="loading-state">Carregando vendas...</div>';
 
   try {
-    _todasVendas = await api('GET', '/api/vendas');
+    const role = localStorage.getItem('mei_role');
+    const endpoint = role === 'ROLE_MEI' ? '/api/vendas' : '/api/vendas/minhas';
+    _todasVendas = await api('GET', endpoint);
     applyVendasFilter();
   } catch (err) {
-    wrap.innerHTML = `<div class="empty-state"><span>⚠️</span><p>${formatApiError(err)}</p></div>`;
+    wrap.innerHTML = `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
   }
 }
 
@@ -274,7 +308,7 @@ function applyVendasFilter() {
 function renderVendas(lista) {
   const wrap = document.getElementById('vendas-list');
   if (!lista.length) {
-    wrap.innerHTML = '<div class="empty-state"><span>📋</span><p>Nenhuma venda encontrada</p></div>';
+    wrap.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-receipt" aria-hidden="true"></i></span><p>Nenhuma venda encontrada</p></div>';
     return;
   }
 
@@ -332,16 +366,18 @@ async function abrirDetalheVenda(id) {
     </table>
     <div class="itens-detalhe-total">Total: ${moeda(venda.valorTotal)}</div>`;
 
-  // Botão cancelar visível só para vendas REALIZADAS
+  // Apenas o MEI pode cancelar vendas.
   const btnCancelar = document.getElementById('btn-cancelar-venda');
-  btnCancelar.classList.toggle('hidden', venda.status !== 'REALIZADA');
+  const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
+  btnCancelar.classList.toggle('hidden', !isMei || venda.status !== 'REALIZADA');
 
   openModal('modal-venda-detalhe');
 }
 
 async function cancelarVendaAtual() {
   if (!_vendaAtual) return;
-  if (!confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
+  if (localStorage.getItem('mei_role') !== 'ROLE_MEI') return;
+  if (!window.confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
 
   try {
     const atualizada = await api('PUT', `/api/vendas/${_vendaAtual.id}/cancelar`);

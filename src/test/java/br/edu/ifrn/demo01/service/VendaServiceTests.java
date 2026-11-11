@@ -1,0 +1,103 @@
+package br.edu.ifrn.demo01.service;
+
+import br.edu.ifrn.demo01.dto.ItemVendaRequestDTO;
+import br.edu.ifrn.demo01.dto.VendaRequestDTO;
+import br.edu.ifrn.demo01.dto.VendaResponseDTO;
+import br.edu.ifrn.demo01.exception.RegraNegocioException;
+import br.edu.ifrn.demo01.model.Item;
+import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.repository.ClienteRepository;
+import br.edu.ifrn.demo01.repository.ItemRepository;
+import br.edu.ifrn.demo01.repository.VendaRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class VendaServiceTests {
+
+    @Mock
+    private VendaRepository vendaRepository;
+
+    @Mock
+    private ItemRepository itemRepository;
+
+    @Mock
+    private ClienteRepository clienteRepository;
+
+    @InjectMocks
+    private VendaService vendaService;
+
+    @Test
+    void registrarVendaComQuantidadeAcimaDoEstoqueNaoAlteraEstoqueNemPersisteVenda() {
+        Item item = itemComEstoque(5);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        VendaRequestDTO dto = vendaRequest(6);
+
+        assertThrows(RegraNegocioException.class, () -> vendaService.registrarVenda(dto, null));
+
+        assertEquals(5, item.getQtdEstoque());
+        verify(itemRepository, never()).save(any(Item.class));
+        verify(vendaRepository, never()).save(any(Venda.class));
+    }
+
+    @Test
+    void registrarVendaAbateEstoqueECancelarRestauraUmaUnicaVez() {
+        Item item = itemComEstoque(5);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> {
+            Venda venda = invocation.getArgument(0);
+            venda.setId(10L);
+            return venda;
+        });
+
+        VendaResponseDTO registrada = vendaService.registrarVenda(vendaRequest(2), null);
+
+        assertEquals(10L, registrada.id());
+        assertEquals("REALIZADA", registrada.status());
+        assertEquals(3, item.getQtdEstoque());
+
+        ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+        verify(vendaRepository).save(vendaCaptor.capture());
+        when(vendaRepository.findById(registrada.id())).thenReturn(Optional.of(vendaCaptor.getValue()));
+
+        VendaResponseDTO cancelada = vendaService.cancelarVenda(registrada.id());
+
+        assertEquals("CANCELADA", cancelada.status());
+        assertEquals(5, item.getQtdEstoque());
+        assertThrows(RegraNegocioException.class, () -> vendaService.cancelarVenda(registrada.id()));
+        assertEquals(5, item.getQtdEstoque());
+        verify(itemRepository, times(2)).save(item);
+    }
+
+    private Item itemComEstoque(int quantidade) {
+        Item item = new Item();
+        item.setId(1L);
+        item.setNome("Produto de teste");
+        item.setSku("SKU-TESTE");
+        item.setPrecoVenda(new BigDecimal("12.50"));
+        item.setCusto(new BigDecimal("5.00"));
+        item.setQtdEstoque(quantidade);
+        item.setAtivo(true);
+        return item;
+    }
+
+    private VendaRequestDTO vendaRequest(int quantidade) {
+        return new VendaRequestDTO(null, List.of(new ItemVendaRequestDTO(1L, quantidade)));
+    }
+}

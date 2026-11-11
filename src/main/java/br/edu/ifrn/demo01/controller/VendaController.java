@@ -3,6 +3,7 @@ package br.edu.ifrn.demo01.controller;
 import br.edu.ifrn.demo01.dto.FaturamentoResponseDTO;
 import br.edu.ifrn.demo01.dto.VendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaResponseDTO;
+import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.service.VendaService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,8 +25,16 @@ public class VendaController {
 
     @PostMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
-    public ResponseEntity<VendaResponseDTO> registrarVenda(@Valid @RequestBody VendaRequestDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto));
+    public ResponseEntity<VendaResponseDTO> registrarVenda(
+            @Valid @RequestBody VendaRequestDTO dto,
+            @AuthenticationPrincipal Usuario usuario) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto, usuario));
+    }
+
+    @GetMapping("/minhas")
+    @PreAuthorize("hasAuthority('ROLE_VENDEDOR')")
+    public ResponseEntity<List<VendaResponseDTO>> listarMinhas(@AuthenticationPrincipal Usuario vendedor) {
+        return ResponseEntity.ok(vendaService.listarPorVendedor(vendedor));
     }
 
     @GetMapping

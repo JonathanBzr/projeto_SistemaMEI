@@ -1,0 +1,243 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 58720256 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Unscaled Compressed Oops mode in which the Java heap is
+#     placed in the first 4GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 4GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3732), pid=6156, tid=2352
+#
+# JRE version:  (21.0.12+8) (build )
+# Java VM: OpenJDK 64-Bit Server VM (21.0.12+8-LTS, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: C:\Users\professor\AppData\Local\Temp\surefire17355000742869202752\surefirebooter-20261031195150798_3.jar C:\Users\professor\AppData\Local\Temp\surefire17355000742869202752 2026-10-31T19-51-50_374-jvmRun1 surefire-20261031195150798_1tmp surefire_0-20261031195150798_2tmp
+
+Host: AMD Ryzen 3 5425U with Radeon Graphics         , 8 cores, 3G,  Windows 11 , 64 bit Build 26100 (10.0.26100.9711)
+Time: Sat Oct 31 19:51:51 2026 Hora oficial do Brasil elapsed time: 0.077570 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x00000212b385f600):  JavaThread "Unknown thread" [_thread_in_vm, id=2352, stack(0x000000808ab00000,0x000000808ac00000) (1024K)]
+
+Stack: [0x000000808ab00000,0x000000808ac00000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x6d83e9]
+V  [jvm.dll+0x8b5736]
+V  [jvm.dll+0x8b7cee]
+V  [jvm.dll+0x8b83d3]
+V  [jvm.dll+0x284596]
+V  [jvm.dll+0x6d4d05]
+V  [jvm.dll+0x6c898a]
+V  [jvm.dll+0x35f2f8]
+V  [jvm.dll+0x366f36]
+V  [jvm.dll+0x3b804e]
+V  [jvm.dll+0x3b82f8]
+V  [jvm.dll+0x33320c]
+V  [jvm.dll+0x333d61]
+V  [jvm.dll+0x87f6eb]
+V  [jvm.dll+0x3c4fd1]
+V  [jvm.dll+0x868905]
+V  [jvm.dll+0x458071]
+V  [jvm.dll+0x459c61]
+C  [jli.dll+0x52dc]
+C  [ucrtbase.dll+0x2cd30]
+C  [KERNEL32.DLL+0x2dda7]
+C  [ntdll.dll+0x7ee4c]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007ffb351eb1c8, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x00000212b3891460 WorkerThread "GC Thread#0"                     [id=16380, stack(0x000000808ac00000,0x000000808ad00000) (1024K)]
+  0x00000212b3899ee0 ConcurrentGCThread "G1 Main Marker"            [id=3880, stack(0x000000808ad00000,0x000000808ae00000) (1024K)]
+  0x00000212b389b0a0 WorkerThread "G1 Conc#0"                       [id=9564, stack(0x000000808ae00000,0x000000808af00000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffb348e5b97]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffb3525f670] Heap_lock - owner thread: 0x00000212b385f600
+
+Heap address: 0x00000000c9800000, size: 872 MB, Compressed Oops mode: 32-bit
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 0, Narrow klass range: 0x0
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 5 size 8 Array Of Cards #cards 12 size 40 Howl #buckets 4 coarsen threshold 1843 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 2048
+
+Heap:
+ garbage-first heap   total 0K, used 0K [0x00000000c9800000, 0x0000000100000000)
+  region size 1024K, 0 young (0K), 0 survivors (0K)
+
+[error occurred during error reporting (printing heap information), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffb34cd1d49]
+GC Heap History (0 events):
+No events
+
+Dll operation events (2 events):
+Event: 0.011 Attempting to load shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\java.dll
+Event: 0.012 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff625f30000 - 0x00007ff625f3e000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\java.exe
+0x00007ffbf2300000 - 0x00007ffbf2568000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffbf0b80000 - 0x00007ffbf0c4b000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffbef4f0000 - 0x00007ffbef8f1000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffbef930000 - 0x00007ffbefa7c000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffb9ae70000 - 0x00007ffb9ae8e000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\VCRUNTIME140.dll
+0x00007ffb9b180000 - 0x00007ffb9b198000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\jli.dll
+0x00007ffbf0990000 - 0x00007ffbf0b67000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffbef900000 - 0x00007ffbef927000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffbf0320000 - 0x00007ffbf034b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffbefee0000 - 0x00007ffbf000a000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffbdd280000 - 0x00007ffbdd511000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9711_none_3e07b8b0e334e825\COMCTL32.dll
+0x00007ffbefe30000 - 0x00007ffbefed3000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffbf0390000 - 0x00007ffbf0439000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffbf0350000 - 0x00007ffbf0381000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffbcca50000 - 0x00007ffbcca5c000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\vcruntime140_1.dll
+0x00007ffb5dc90000 - 0x00007ffb5dd1d000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\msvcp140.dll
+0x00007ffb345a0000 - 0x00007ffb35342000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\server\jvm.dll
+0x00007ffbf0250000 - 0x00007ffbf030c000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffbf2010000 - 0x00007ffbf20b8000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffbf1ba0000 - 0x00007ffbf1cb8000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffbf1980000 - 0x00007ffbf1a01000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffbef340000 - 0x00007ffbef39e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffbe6fd0000 - 0x00007ffbe6fdb000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffbe6f90000 - 0x00007ffbe6fc7000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffbef320000 - 0x00007ffbef335000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffbee150000 - 0x00007ffbee16b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffbcc2b0000 - 0x00007ffbcc2ba000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\jimage.dll
+0x00007ffbe22b0000 - 0x00007ffbe24fc000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffbf1550000 - 0x00007ffbf18db000 	C:\WINDOWS\System32\combase.dll
+0x00007ffbf0cc0000 - 0x00007ffbf0d99000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffbdc330000 - 0x00007ffbdc36b000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffbefcb0000 - 0x00007ffbefd5c000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffb98810000 - 0x00007ffb98830000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\java.dll
+
+JVMTI agents: none
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9711_none_3e07b8b0e334e825;C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin\server
+
+VM Arguments:
+java_command: C:\Users\professor\AppData\Local\Temp\surefire17355000742869202752\surefirebooter-20261031195150798_3.jar C:\Users\professor\AppData\Local\Temp\surefire17355000742869202752 2026-10-31T19-51-50_374-jvmRun1 surefire-20261031195150798_1tmp surefire_0-20261031195150798_2tmp
+java_class_path (initial): C:\Users\professor\AppData\Local\Temp\surefire17355000742869202752\surefirebooter-20261031195150798_3.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 4                                         {product} {ergonomic}
+     uint ConcGCThreads                            = 2                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 8                                         {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 1048576                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 58720256                                  {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 914358272                                 {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 1048576                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 5839372                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122909434                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122909434                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 914358272                              {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Release file:
+<release file has not been read>
+Environment Variables:
+JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\
+PATH=C:\Program Files\Eclipse Adoptium\jdk-21.0.12.8-hotspot\bin;C:\Program Files\Microsoft MPI\Bin\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\dotnet\;C:\Program Files\Git\cmd;C:\Program Files\nodejs\;C:\Users\professor\AppData\Local\Programs\Python\Python314\Scripts\;C:\Users\professor\AppData\Local\Programs\Python\Python314\;C:\Users\professor\AppData\Local\Programs\Python\Launcher\;C:\Users\professor\AppData\Local\Microsoft\WindowsApps;C:\Users\professor\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\professor\.dotnet\tools;C:\Users\professor\AppData\Local\Programs\Kiro\bin;C:\Users\professor\AppData\Roaming\npm;C:\Users\professor\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;c:\Users\professor\AppData\Local\Programs\Microsoft VS Code\e646868227\resources\app\node_modules.asar.unpacked\@vscode\ripgrep-universal\bin\win32-x64;c:\Users\professor\AppData\Local\Programs\Microsoft VS Code\e646868227\resources\app\node_modules.asar.unpacked\@github\copilot-sdk-win32-x64\ripgrep\bin\win32-x64
+USERNAME=professor
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD
+TMP=C:\Users\PROFES~1\AppData\Local\Temp
+TEMP=C:\Users\PROFES~1\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.9711)
+OS uptime: 0 days 5:59 hours
+Hyper-V role detected
+
+CPU: total 8 (initial active 8) (8 cores per cpu, 2 threads per core) family 25 model 80 stepping 0 microcode 0xa50000d, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4a, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, sha, fma, vzeroupper, clflush, clflushopt, hv, rdtscp, rdpid, fsrm, f16c, cet_ss
+Processor Information for the first 8 processors :
+  Max Mhz: 2701, Current Mhz: 2701, Mhz Limit: 2701
+
+Memory: 4k page, system-wide physical 3486M (423M free)
+TotalPageFile size 14238M (AvailPageFile size 19M)
+current process WorkingSet (physical memory assigned to process): 12M, peak: 12M
+current process commit charge ("private bytes"): 60M, peak: 116M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.12+8-LTS) for windows-amd64 JRE (21.0.12+8-LTS), built on 2026-07-21T00:00:00Z by "admin" with MS VC++ 17.12 (VS2022)
+
+END.
