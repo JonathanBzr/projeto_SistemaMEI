@@ -70,7 +70,11 @@ class ApiError extends Error {
  */
 function formatApiError(err) {
   if (err instanceof ApiError && err.detalhes?.length) {
-    return err.detalhes.join('\n');
+    return err.detalhes
+      .map((detalhe) => typeof detalhe === 'string'
+        ? detalhe
+        : `${detalhe.campo}: ${detalhe.mensagem}`)
+      .join('\n');
   }
   return err.message || 'Erro inesperado. Tente novamente.';
 }

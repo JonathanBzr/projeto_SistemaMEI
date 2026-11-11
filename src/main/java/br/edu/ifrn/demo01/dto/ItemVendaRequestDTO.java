@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 
 public record ItemVendaRequestDTO(
     @NotNull(message = "O ID do item é obrigatório")
+    @Positive(message = "O ID do item deve ser maior que zero")
     Long itemId,
 
     @NotNull(message = "A quantidade é obrigatória")
