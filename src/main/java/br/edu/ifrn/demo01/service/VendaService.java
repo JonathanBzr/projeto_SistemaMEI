@@ -130,6 +130,7 @@ public class VendaService {
             recibo.append("CPF/CNPJ: ").append(venda.getCliente().getCpfCnpj()).append("\n");
         }
         recibo.append("Status: ").append(venda.getStatus()).append("\n");
+        recibo.append("Operador: ").append(venda.getVendedor() != null ? venda.getVendedor().getNome() : "Não informado").append("\n");
         recibo.append("-----------------------------------------\n");
         recibo.append("ITENS:\n");
 
