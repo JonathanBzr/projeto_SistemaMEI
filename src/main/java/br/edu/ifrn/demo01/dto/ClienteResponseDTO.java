@@ -11,14 +11,14 @@ public record ClienteResponseDTO(
     @NotBlank
     String nome,
 
-    @NotBlank(massage = "O CPF/CNPJ é obrigatório")
+    @NotBlank(message = "O CPF/CNPJ é obrigatório")
     @Pattern(regexp = "\\d{11}|\\d{14}", message = "O CPF deve ter 11 dígitos ou o CNPJ 14 dígitos (apenas números)")
     String cpfCnpj,
     
-    @NotBlank(massage = "O telefone é obrigatório")
+    @NotBlank(message = "O telefone é obrigatório")
     String telefone,
     
-    @NotBlank(massage = "O e-mail é obrigatório")
+    @NotBlank(message = "O e-mail é obrigatório")
     @Email(message = "Formato de e-mail inválido")
     String email
 ) {
