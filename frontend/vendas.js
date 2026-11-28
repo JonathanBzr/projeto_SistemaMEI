@@ -10,8 +10,8 @@ let _cart          = [];   // [ { item, quantidade } ]
 let _clienteSel    = null; // cliente selecionado
 let _pdvInitialized = false;
 
-async function initPdv() {
-  if (_pdvInitialized) { renderPdvGrid(_pdvItens); return; }
+async function initPdv(forceRefresh = false) {
+  if (_pdvInitialized && !forceRefresh) { renderPdvGrid(_pdvItens); return; }
   _pdvInitialized = true;
 
   document.getElementById('pdv-product-grid').innerHTML =
@@ -19,10 +19,27 @@ async function initPdv() {
 
   try {
     _pdvItens = await api('GET', '/api/itens');
-    renderPdvGrid(_pdvItens);
+    const query = document.getElementById('pdv-grid-search').value;
+    if (query) filterPdvGrid(query);
+    else renderPdvGrid(_pdvItens);
   } catch (err) {
     document.getElementById('pdv-product-grid').innerHTML =
       `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
+  }
+}
+
+async function sincronizarProdutos(event) {
+  event.preventDefault();
+  const button = document.getElementById('btn-sync-products');
+  const icon = document.getElementById('sync-products-icon');
+  button.disabled = true;
+  icon.classList.add('spin');
+
+  try {
+    await initPdv(true);
+  } finally {
+    button.disabled = false;
+    icon.classList.remove('spin');
   }
 }
 
