@@ -42,7 +42,7 @@ public class ClienteService {
 
     public ClienteResponseDTO buscarPorId(Long id) {
         Cliente cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente não encontrado com o ID: " + id));
+                .orElseThrow(() -> new RegraNegocioException("Cliente não encontrado com o ID: " + id));
         return new ClienteResponseDTO(cliente);
     }
 }

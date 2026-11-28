@@ -13,7 +13,6 @@ import br.edu.ifrn.demo01.model.Venda;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,14 +24,18 @@ import java.util.List;
 @Service
 public class VendaService {
 
-    @Autowired
-    private VendaRepository vendaRepository;
+    private final VendaRepository vendaRepository;
+    private final ItemRepository itemRepository;
+    private final ClienteRepository clienteRepository;
 
-    @Autowired
-    private ItemRepository itemRepository;
-
-    @Autowired
-    private ClienteRepository clienteRepository;
+    public VendaService(
+            VendaRepository vendaRepository,
+            ItemRepository itemRepository,
+            ClienteRepository clienteRepository) {
+        this.vendaRepository = vendaRepository;
+        this.itemRepository = itemRepository;
+        this.clienteRepository = clienteRepository;
+    }
 
     @Transactional
     public VendaResponseDTO registrarVenda(VendaRequestDTO dto, Usuario vendedor) {

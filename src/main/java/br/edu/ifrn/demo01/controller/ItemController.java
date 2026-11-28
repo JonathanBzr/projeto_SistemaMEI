@@ -4,7 +4,6 @@ import br.edu.ifrn.demo01.dto.ItemRequestDTO;
 import br.edu.ifrn.demo01.dto.ItemResponseDTO;
 import br.edu.ifrn.demo01.service.ItemService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,8 +15,11 @@ import java.util.List;
 @RequestMapping("/api/itens")
 public class ItemController {
 
-    @Autowired
-    private ItemService itemService;
+    private final ItemService itemService;
+
+    public ItemController(ItemService itemService) {
+        this.itemService = itemService;
+    }
 
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_MEI')")

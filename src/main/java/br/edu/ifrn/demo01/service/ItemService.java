@@ -5,7 +5,6 @@ import br.edu.ifrn.demo01.dto.ItemResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.repository.ItemRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,8 +13,11 @@ import java.util.List;
 @Service
 public class ItemService {
 
-    @Autowired
-    private ItemRepository itemRepository;
+    private final ItemRepository itemRepository;
+
+    public ItemService(ItemRepository itemRepository) {
+        this.itemRepository = itemRepository;
+    }
 
     @Transactional
     public ItemResponseDTO cadastrar(ItemRequestDTO dto) {

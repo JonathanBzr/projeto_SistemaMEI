@@ -8,21 +8,24 @@ import br.edu.ifrn.demo01.model.Role;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.repository.UsuarioRepository;
 import br.edu.ifrn.demo01.security.JwtService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private JwtService jwtService;
+    public AuthService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
 
     public TokenResponseDTO registrar(RegisterRequestDTO dto) {
         if (usuarioRepository.existsByEmail(dto.email())) {
