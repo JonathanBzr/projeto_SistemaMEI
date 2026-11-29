@@ -72,6 +72,7 @@ public final class DtoFactory {
                 desconto,
                 valorTotalComDesconto,
                 venda.getStatus() != null ? venda.getStatus().toString() : "REALIZADA",
+                venda.getFormaPagamento() != null ? venda.getFormaPagamento() : "NAO_INFORMADO",
                 itens
         );
     }

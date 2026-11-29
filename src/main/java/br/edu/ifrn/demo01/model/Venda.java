@@ -46,6 +46,8 @@ public class Venda {
 
     private String status;
 
+    private String formaPagamento = "NAO_INFORMADO";
+
     // A relação é mapeada pelo campo "venda" em ItemVenda e persiste os itens em cascata.
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL)
     private List<ItemVenda> itens = new ArrayList<>();

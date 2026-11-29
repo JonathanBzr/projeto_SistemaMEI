@@ -6,6 +6,7 @@ import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.pattern.factory.DtoFactory;
 import br.edu.ifrn.demo01.pattern.factory.NotificadorEstoque;
 import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
@@ -87,6 +88,7 @@ class VendaServiceTests {
         assertEquals(new BigDecimal("25.00"), registrada.valorTotal());
         assertEquals(BigDecimal.ZERO, registrada.desconto());
         assertEquals(new BigDecimal("25.00"), registrada.valorTotalComDesconto());
+        assertEquals("NAO_INFORMADO", registrada.formaPagamento());
         assertEquals(3, item.getQtdEstoque());
         verify(notificadorEstoque).enviarAlerta("Produto de teste", 3);
 
@@ -124,6 +126,34 @@ class VendaServiceTests {
         verify(notificadorEstoque).enviarAlerta("Produto de teste", 1);
     }
 
+    @Test
+    void registrarVendaPersisteFormaDePagamentoInformada() {
+        Item item = itemComEstoque(10);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoVipStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VendaRequestDTO dto = new VendaRequestDTO(
+                null,
+                "PIX",
+                List.of(new ItemVendaRequestDTO(1L, 1)));
+
+        VendaResponseDTO registrada = vendaService.registrarVenda(dto, null);
+
+        ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+        verify(vendaRepository).save(vendaCaptor.capture());
+        assertEquals("PIX", vendaCaptor.getValue().getFormaPagamento());
+        assertEquals("PIX", registrada.formaPagamento());
+    }
+
+    @Test
+    void respostaDeVendaLegadaSemFormaDePagamentoUsaValorPadrao() {
+        Venda vendaLegada = new Venda();
+        vendaLegada.setFormaPagamento(null);
+
+        assertEquals("NAO_INFORMADO", DtoFactory.criarVendaResponse(vendaLegada).formaPagamento());
+    }
+
     private Item itemComEstoque(int quantidade) {
         Item item = new Item();
         item.setId(1L);
@@ -137,6 +167,6 @@ class VendaServiceTests {
     }
 
     private VendaRequestDTO vendaRequest(int quantidade) {
-        return new VendaRequestDTO(null, List.of(new ItemVendaRequestDTO(1L, quantidade)));
+        return new VendaRequestDTO(null, null, List.of(new ItemVendaRequestDTO(1L, quantidade)));
     }
 }

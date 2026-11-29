@@ -64,6 +64,9 @@ public class VendaService {
         Venda venda = new Venda();
         venda.setDataHora(LocalDateTime.now());
         venda.setVendedor(vendedor);
+        venda.setFormaPagamento(dto.formaPagamento() != null && !dto.formaPagamento().isBlank()
+                ? dto.formaPagamento()
+                : "NAO_INFORMADO");
 
         if (dto.clienteId() != null) {
             Cliente cliente = clienteRepository.findById(dto.clienteId())

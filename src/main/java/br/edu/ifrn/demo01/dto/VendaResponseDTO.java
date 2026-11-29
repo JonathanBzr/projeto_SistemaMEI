@@ -13,5 +13,6 @@ public record VendaResponseDTO(
     BigDecimal desconto,
     BigDecimal valorTotalComDesconto,
     String status,
+    String formaPagamento,
     List<ItemVendaResponseDTO> itens
 ) {}

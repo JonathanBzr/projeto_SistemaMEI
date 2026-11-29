@@ -521,6 +521,42 @@ ul { list-style: none; }
   display: flex; justify-content: flex-end; gap: .65rem; flex-wrap: wrap;
 }
 
+.modal-pagamento-box { max-width: 600px; }
+.pagamento-body { gap: 1.25rem; }
+.pagamento-total {
+  display: flex; flex-direction: column; align-items: center; gap: .25rem;
+  padding: .5rem 0;
+}
+.pagamento-total span, .pagamento-troco span { color: var(--text-muted); font-size: .9rem; }
+.pagamento-total strong { color: var(--success); font-size: 2rem; line-height: 1.2; }
+.pagamento-opcoes {
+  border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem;
+}
+.pagamento-opcoes legend { font-size: .85rem; font-weight: 600; margin-bottom: .65rem; }
+.pagamento-opcao { position: relative; cursor: pointer; }
+.pagamento-opcao input {
+  position: absolute; opacity: 0; width: 1px; height: 1px;
+}
+.pagamento-opcao span {
+  display: flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 56px; padding: .6rem; border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text-muted); font-size: .85rem;
+  font-weight: 600; text-align: center; transition: var(--transition);
+}
+.pagamento-opcao span i { color: var(--primary); }
+.pagamento-opcao input:checked + span {
+  border-color: var(--primary); background: var(--primary-light); color: var(--primary);
+}
+.pagamento-opcao input:focus-visible + span { outline: 3px solid rgba(79,70,229,.25); }
+.pagamento-dinheiro {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem;
+}
+.pagamento-troco { display: flex; flex-direction: column; gap: .35rem; padding-bottom: .65rem; }
+.pagamento-troco strong { color: var(--success); font-size: 1.1rem; }
+.pagamento-troco.insuficiente strong { color: var(--danger); font-size: .95rem; }
+.pagamento-footer { align-items: center; }
+.pagamento-confirmar { min-height: 46px; }
+
 /* Detalhe venda no modal */
 .venda-detalhe-header { display: flex; gap: 1rem; flex-wrap: wrap; }
 .venda-detalhe-info { flex: 1; display: flex; flex-direction: column; gap: .3rem; }
@@ -654,4 +690,7 @@ ul { list-style: none; }
   .pdv-product-grid { grid-template-columns: 1fr; }
   .modal-box { border-radius: 12px 12px 0 0; align-self: flex-end; max-height: 95vh; }
   .modal { align-items: flex-end; }
+  .pagamento-opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pagamento-dinheiro { grid-template-columns: 1fr; }
+  .pagamento-footer .btn { flex: 1; }
 }
