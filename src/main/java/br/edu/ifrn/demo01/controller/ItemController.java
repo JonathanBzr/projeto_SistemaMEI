@@ -8,9 +8,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
+/**
+ * Camada de apresentação: recebe requisições HTTP de itens, delega ao service
+ * e devolve as respostas. Não contém regras de negócio.
+ * @RestController serializa os retornos como JSON e @RequestMapping define o prefixo das rotas.
+ */
+@Slf4j
 @RestController
 @RequestMapping("/api/itens")
 public class ItemController {
@@ -21,33 +28,47 @@ public class ItemController {
         this.itemService = itemService;
     }
 
+    // POST /api/itens -> cadastra um item e responde 201 (Created).
+    // @RequestBody converte o JSON em ItemRequestDTO; @Valid valida seus campos.
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<ItemResponseDTO> cadastrar(@Valid @RequestBody ItemRequestDTO dto) {
+        log.info("[CONTROLLER] Requisição recebida: POST /api/itens");
         return ResponseEntity.status(HttpStatus.CREATED).body(itemService.cadastrar(dto));
     }
 
+    // GET /api/itens -> lista os itens ativos e responde 200 (OK).
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<List<ItemResponseDTO>> listarTodos() {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/itens");
         return ResponseEntity.ok(itemService.listarTodos());
     }
 
+    // GET /api/itens/{id} -> consulta um item e responde 200 (OK).
+    // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<ItemResponseDTO> buscarPorId(@PathVariable Long id) {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/itens/{}", id);
         return ResponseEntity.ok(itemService.buscarPorId(id));
     }
 
+    // PUT /api/itens/{id} -> atualiza um item e responde 200 (OK).
+    // @PathVariable identifica o item; @RequestBody converte o JSON em ItemRequestDTO.
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<ItemResponseDTO> atualizar(@PathVariable Long id, @Valid @RequestBody ItemRequestDTO dto) {
+        log.info("[CONTROLLER] Requisição recebida: PUT /api/itens/{}", id);
         return ResponseEntity.ok(itemService.atualizar(id, dto));
     }
 
+    // DELETE /api/itens/{id} -> desativa o item e responde 204 (No Content).
+    // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
+        log.info("[CONTROLLER] Requisição recebida: DELETE /api/itens/{}", id);
         itemService.desativar(id);
         return ResponseEntity.noContent().build();
     }

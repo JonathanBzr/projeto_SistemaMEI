@@ -8,9 +8,15 @@ import br.edu.ifrn.demo01.model.Role;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.repository.UsuarioRepository;
 import br.edu.ifrn.demo01.security.JwtService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+/**
+ * Camada de regra de negócio de autenticação, independente do protocolo HTTP.
+ * Valida cadastro e credenciais, protege senhas com hash e solicita a emissão de tokens.
+ */
+@Slf4j
 @Service
 public class AuthService {
 
@@ -28,6 +34,7 @@ public class AuthService {
     }
 
     public TokenResponseDTO registrar(RegisterRequestDTO dto) {
+        log.info("[SERVICE] Iniciando registro de usuário");
         if (usuarioRepository.existsByEmail(dto.email())) {
             throw new RegraNegocioException("E-mail já cadastrado.");
         }
@@ -45,6 +52,7 @@ public class AuthService {
     }
 
     public TokenResponseDTO login(LoginRequestDTO dto) {
+        log.info("[SERVICE] Iniciando autenticação de usuário");
         Usuario usuario = usuarioRepository.findByEmail(dto.email())
                 .orElseThrow(() -> new RegraNegocioException("Credenciais inválidas."));
 

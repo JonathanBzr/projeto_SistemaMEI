@@ -14,9 +14,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
+/**
+ * Camada de apresentação: recebe requisições HTTP, delega as operações de venda
+ * ao serviço e converte os resultados em respostas HTTP/JSON. Não contém regras de negócio.
+ * @RestController serializa os retornos como JSON e @RequestMapping define o prefixo das rotas.
+ */
+@Slf4j
 @RestController
 @RequestMapping("/api/vendas")
 public class VendaController {
@@ -27,43 +34,58 @@ public class VendaController {
         this.vendaService = vendaService;
     }
 
+    // POST /api/vendas -> cria uma venda e responde 201 (Created).
+    // @RequestBody converte o JSON em VendaRequestDTO; @Valid aplica as validações do DTO.
     @PostMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<VendaResponseDTO> registrarVenda(
             @Valid @RequestBody VendaRequestDTO dto,
             @AuthenticationPrincipal Usuario usuario) {
+        log.info("[CONTROLLER] Requisição recebida: POST /api/vendas");
         return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto, usuario));
     }
 
+    // GET /api/vendas/minhas -> lista as vendas do vendedor autenticado e responde 200 (OK).
     @GetMapping("/minhas")
     @PreAuthorize("hasAuthority('ROLE_VENDEDOR')")
     public ResponseEntity<List<VendaResponseDTO>> listarMinhas(@AuthenticationPrincipal Usuario vendedor) {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/vendas/minhas");
         return ResponseEntity.ok(vendaService.listarPorVendedor(vendedor));
     }
 
+    // GET /api/vendas -> lista todas as vendas e responde 200 (OK).
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<List<VendaResponseDTO>> listarTodas() {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/vendas");
         return ResponseEntity.ok(vendaService.listarTodas());
     }
 
+    // PUT /api/vendas/{id}/cancelar -> cancela a venda identificada e responde 200 (OK).
+    // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @PutMapping("/{id}/cancelar")
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<VendaResponseDTO> cancelarVenda(@PathVariable Long id) {
+        log.info("[CONTROLLER] Requisição recebida: PUT /api/vendas/{}/cancelar", id);
         return ResponseEntity.ok(vendaService.cancelarVenda(id));
     }
 
+    // GET /api/vendas/faturamento -> consulta o relatório anual ou mensal e responde 200 (OK).
     @GetMapping("/faturamento")
     @PreAuthorize("hasAuthority('ROLE_MEI')")
     public ResponseEntity<FaturamentoResponseDTO> obterFaturamento(
             @RequestParam @Min(2000) @Max(2100) int ano,
             @RequestParam(required = false) @Min(1) @Max(12) Integer mes) {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/vendas/faturamento");
         return ResponseEntity.ok(vendaService.obterRelatorioFaturamento(ano, mes));
     }
 
+    // GET /api/vendas/{id}/recibo -> emite o recibo em texto e responde 200 (OK).
+    // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @GetMapping(value = "/{id}/recibo", produces = MediaType.TEXT_PLAIN_VALUE)
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<String> emitirRecibo(@PathVariable Long id) {
+        log.info("[CONTROLLER] Requisição recebida: GET /api/vendas/{}/recibo", id);
         return ResponseEntity.ok(vendaService.gerarRecibo(id));
     }
 }

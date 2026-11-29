@@ -5,14 +5,18 @@ import br.edu.ifrn.demo01.dto.ItemVendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaRequestDTO;
 import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
+import br.edu.ifrn.demo01.pattern.factory.DtoFactory;
+import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.model.Cliente;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,24 +25,42 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Camada de regra de negócio de vendas, independente do protocolo HTTP.
+ * Calcula subtotais, aplica estratégia de desconto, atualiza estoque e prepara relatórios.
+ * @Transactional garante que a venda e as alterações de estoque sejam confirmadas ou
+ * revertidas em conjunto quando ocorre uma falha.
+ */
+@Slf4j
 @Service
 public class VendaService {
 
     private final VendaRepository vendaRepository;
     private final ItemRepository itemRepository;
     private final ClienteRepository clienteRepository;
+    private final DescontoVipStrategy descontoVipStrategy;
+    private final NotificadorFactory notificadorFactory;
 
     public VendaService(
             VendaRepository vendaRepository,
             ItemRepository itemRepository,
-            ClienteRepository clienteRepository) {
+            ClienteRepository clienteRepository,
+            DescontoVipStrategy descontoVipStrategy,
+            NotificadorFactory notificadorFactory) {
         this.vendaRepository = vendaRepository;
         this.itemRepository = itemRepository;
         this.clienteRepository = clienteRepository;
+        this.descontoVipStrategy = descontoVipStrategy;
+        this.notificadorFactory = notificadorFactory;
     }
 
+    /**
+     * Registra a venda de forma atômica: valida e abate o estoque, calcula cada subtotal,
+     * aplica a estratégia de desconto e persiste o resultado.
+     */
     @Transactional
     public VendaResponseDTO registrarVenda(VendaRequestDTO dto, Usuario vendedor) {
+        log.info("[SERVICE] Iniciando registro de venda");
         Venda venda = new Venda();
         venda.setDataHora(LocalDateTime.now());
         venda.setVendedor(vendedor);
@@ -62,6 +84,10 @@ public class VendaService {
 
             item.abaterEstoque(itemDto.quantidade());
             itemRepository.save(item);
+            if (item.getQtdEstoque() < 5) {
+                notificadorFactory.criarNotificador()
+                        .enviarAlerta(item.getNome(), item.getQtdEstoque());
+            }
 
             ItemVenda iv = new ItemVenda();
             iv.setItem(item);
@@ -69,6 +95,7 @@ public class VendaService {
             iv.setPrecoVendido(item.getPrecoVenda());
             iv.setCustoNoMomentoDaVenda(item.getCusto());
 
+            // Cada subtotal usa o preço vigente do item multiplicado pela quantidade vendida.
             BigDecimal subTotal = item.getPrecoVenda().multiply(BigDecimal.valueOf(itemDto.quantidade()));
             iv.setSubTotal(subTotal);
             iv.setVenda(venda);
@@ -77,15 +104,22 @@ public class VendaService {
             valorTotal = valorTotal.add(subTotal);
         }
 
-        venda.setValorTotal(valorTotal);
+        // A estratégia encapsula a política de desconto sem ramificações no fluxo da venda.
+        BigDecimal desconto = descontoVipStrategy.calcularDesconto(valorTotal);
+        venda.setDesconto(desconto);
+        venda.setValorTotal(valorTotal.subtract(desconto));
         venda.setStatus("REALIZADA");
 
         Venda vendaSalva = vendaRepository.save(venda);
-        return new VendaResponseDTO(vendaSalva);
+        return DtoFactory.criarVendaResponse(vendaSalva);
     }
 
+    /**
+     * Cancela uma venda uma única vez e devolve ao estoque as quantidades previamente abatidas.
+     */
     @Transactional
     public VendaResponseDTO cancelarVenda(Long id) {
+        log.info("[SERVICE] Iniciando cancelamento de venda");
         Venda venda = vendaRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Venda não encontrada com ID: " + id));
 
@@ -101,24 +135,27 @@ public class VendaService {
 
         venda.setStatus("CANCELADA");
         Venda vendaSalva = vendaRepository.save(venda);
-        return new VendaResponseDTO(vendaSalva);
+        return DtoFactory.criarVendaResponse(vendaSalva);
     }
 
     public List<VendaResponseDTO> listarTodas() {
+        log.info("[SERVICE] Listando todas as vendas");
         return vendaRepository.findAll()
                 .stream()
-                .map(VendaResponseDTO::new)
+                .map(DtoFactory::criarVendaResponse)
                 .toList();
     }
 
     public List<VendaResponseDTO> listarPorVendedor(Usuario vendedor) {
+        log.info("[SERVICE] Listando vendas do vendedor");
         return vendaRepository.findAllByVendedorId(vendedor.getId())
                 .stream()
-                .map(VendaResponseDTO::new)
+                .map(DtoFactory::criarVendaResponse)
                 .toList();
     }
 
     public String gerarRecibo(Long id) {
+        log.info("[SERVICE] Gerando recibo de venda");
         Venda venda = vendaRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Venda não encontrada com ID: " + id));
 
@@ -146,6 +183,8 @@ public class VendaService {
         }
 
         recibo.append("-----------------------------------------\n");
+        BigDecimal desconto = venda.getDesconto() != null ? venda.getDesconto() : BigDecimal.ZERO;
+        recibo.append(String.format("DESCONTO: R$ %.2f\n", desconto));
         recibo.append(String.format("VALOR TOTAL: R$ %.2f\n", venda.getValorTotal()));
         recibo.append("=========================================\n");
         recibo.append("       Obrigado pela preferência!       \n");
@@ -153,7 +192,12 @@ public class VendaService {
         return recibo.toString();
     }
 
+    /**
+     * Calcula faturamento, quantidade de vendas, ticket médio e percentual do limite anual do MEI.
+     * Quando não há vendas no período, o ticket médio é zero para evitar divisão por zero.
+     */
     public FaturamentoResponseDTO obterRelatorioFaturamento(int ano, Integer mes) {
+        log.info("[SERVICE] Calculando relatório de faturamento");
         BigDecimal faturamentoTotal = vendaRepository.somarFaturamentoPorAnoEMes(ano, mes);
         Long qtdVendas = vendaRepository.contarVendasPorAnoEMes(ano, mes);
 

@@ -4,12 +4,21 @@ import br.edu.ifrn.demo01.dto.ItemRequestDTO;
 import br.edu.ifrn.demo01.dto.ItemResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
+import br.edu.ifrn.demo01.pattern.factory.DtoFactory;
 import br.edu.ifrn.demo01.repository.ItemRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * Camada de regra de negócio de itens, independente do protocolo HTTP.
+ * Coordena a persistência e aplica regras de cadastro, atualização e disponibilidade.
+ * Os métodos transacionais agrupam alterações para que sejam confirmadas ou revertidas
+ * em conjunto quando ocorre uma falha.
+ */
+@Slf4j
 @Service
 public class ItemService {
 
@@ -21,6 +30,7 @@ public class ItemService {
 
     @Transactional
     public ItemResponseDTO cadastrar(ItemRequestDTO dto) {
+        log.info("[SERVICE] Iniciando cadastro de item");
         if (itemRepository.existsBySku(dto.sku())) {
             throw new RegraNegocioException("Já existe um item cadastrado com o SKU: " + dto.sku());
         }
@@ -34,25 +44,28 @@ public class ItemService {
         item.setAtivo(true);
 
         item = itemRepository.save(item);
-        return new ItemResponseDTO(item);
+        return DtoFactory.criarItemResponse(item);
     }
 
     public List<ItemResponseDTO> listarTodos() {
+        log.info("[SERVICE] Listando itens ativos");
         return itemRepository.findByAtivoTrue()
                 .stream()
-                .map(ItemResponseDTO::new)
+                .map(DtoFactory::criarItemResponse)
                 .toList();
     }
 
     public ItemResponseDTO buscarPorId(Long id) {
+        log.info("[SERVICE] Buscando item por identificador");
         Item item = itemRepository.findById(id)
                 .filter(Item::getAtivo)
                 .orElseThrow(() -> new RegraNegocioException("Item não encontrado ou inativo com ID: " + id));
-        return new ItemResponseDTO(item);
+        return DtoFactory.criarItemResponse(item);
     }
 
     @Transactional
     public ItemResponseDTO atualizar(Long id, ItemRequestDTO dto) {
+        log.info("[SERVICE] Iniciando atualização de item");
         Item item = itemRepository.findById(id)
                 .filter(Item::getAtivo)
                 .orElseThrow(() -> new RegraNegocioException("Item não encontrado ou inativo com ID: " + id));
@@ -68,11 +81,12 @@ public class ItemService {
         item.setQtdEstoque(dto.qtdEstoque());
 
         item = itemRepository.save(item);
-        return new ItemResponseDTO(item);
+        return DtoFactory.criarItemResponse(item);
     }
 
     @Transactional
     public void desativar(Long id) {
+        log.info("[SERVICE] Iniciando desativação de item");
         Item item = itemRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Item não encontrado com ID: " + id));
 

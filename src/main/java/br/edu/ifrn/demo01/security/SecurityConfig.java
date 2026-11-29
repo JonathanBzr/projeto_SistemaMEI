@@ -18,6 +18,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Configuração central da camada de segurança: declara autenticação, autorização,
+ * CORS, codificação de senhas e integração do filtro JWT e do login OAuth2.
+ * {@code @EnableMethodSecurity} ativa verificações como {@code @PreAuthorize}
+ * nos endpoints e serviços.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -37,9 +43,11 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+                // Mantém sessão apenas quando necessária; o OAuth2 usa sessão para proteger o fluxo de login.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        // Autenticação, callbacks OAuth2, console H2 e arquivos públicos não exigem JWT.
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/oauth2/**", "/login/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
@@ -47,6 +55,7 @@ public class SecurityConfig {
                             "/", "/index.html", "/dashboard.html",
                             "/*.js", "/*.css", "/*.ico", "/*.png"
                         ).permitAll()
+                        // Qualquer outra rota exige uma identidade autenticada.
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)

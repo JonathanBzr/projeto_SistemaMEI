@@ -16,6 +16,12 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.util.UUID;
 
+/**
+ * Conclui o fluxo de sucesso do login OAuth2/OIDC do Google: obtém os atributos
+ * fornecidos pelo provedor, localiza ou cria o usuário local e emite um JWT próprio
+ * para autenticar as chamadas subsequentes à API. O token é entregue no redirecionamento
+ * para a aplicação cliente; a API não depende do token de sessão do Google.
+ */
 @Component
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
@@ -39,6 +45,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             HttpServletResponse response,
             Authentication authentication
     ) throws IOException, ServletException {
+        // O provedor precisa entregar um principal OAuth2 e um e-mail para vincular a conta local.
         if (!(authentication.getPrincipal() instanceof OAuth2User oauth2User)) {
                 throw new ServletException("Google authentication did not return an OAuth2 user.");
         }
@@ -56,6 +63,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     }
 
     private Usuario criarUsuario(OAuth2User oauth2User, String email) {
+        // Contas criadas por OAuth2 começam como vendedor e recebem senha aleatória armazenada em hash.
         String nome = oauth2User.getAttribute("name");
         Usuario usuario = new Usuario();
         usuario.setEmail(email);

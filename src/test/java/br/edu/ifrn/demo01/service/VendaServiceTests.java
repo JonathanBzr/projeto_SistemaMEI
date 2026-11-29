@@ -6,9 +6,12 @@ import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.pattern.factory.NotificadorEstoque;
+import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
+import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -40,6 +43,15 @@ class VendaServiceTests {
     @Mock
     private ClienteRepository clienteRepository;
 
+    @Mock
+    private DescontoVipStrategy descontoVipStrategy;
+
+    @Mock
+    private NotificadorFactory notificadorFactory;
+
+    @Mock
+    private NotificadorEstoque notificadorEstoque;
+
     @InjectMocks
     private VendaService vendaService;
 
@@ -60,6 +72,8 @@ class VendaServiceTests {
     void registrarVendaAbateEstoqueECancelarRestauraUmaUnicaVez() {
         Item item = itemComEstoque(5);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoVipStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
         when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> {
             Venda venda = invocation.getArgument(0);
             venda.setId(10L);
@@ -70,7 +84,11 @@ class VendaServiceTests {
 
         assertEquals(10L, registrada.id());
         assertEquals("REALIZADA", registrada.status());
+        assertEquals(new BigDecimal("25.00"), registrada.valorTotal());
+        assertEquals(BigDecimal.ZERO, registrada.desconto());
+        assertEquals(new BigDecimal("25.00"), registrada.valorTotalComDesconto());
         assertEquals(3, item.getQtdEstoque());
+        verify(notificadorEstoque).enviarAlerta("Produto de teste", 3);
 
         ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
         verify(vendaRepository).save(vendaCaptor.capture());
@@ -83,6 +101,27 @@ class VendaServiceTests {
         assertThrows(RegraNegocioException.class, () -> vendaService.cancelarVenda(registrada.id()));
         assertEquals(5, item.getQtdEstoque());
         verify(itemRepository, times(2)).save(item);
+    }
+
+    @Test
+    void registrarVendaAplicaDescontoVipEPersisteValorLiquido() {
+        Item item = itemComEstoque(10);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoVipStrategy.calcularDesconto(new BigDecimal("112.50")))
+                .thenReturn(new BigDecimal("11.25"));
+        when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VendaResponseDTO registrada = vendaService.registrarVenda(vendaRequest(9), null);
+
+        ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+        verify(vendaRepository).save(vendaCaptor.capture());
+        assertEquals(new BigDecimal("101.25"), vendaCaptor.getValue().getValorTotal());
+        assertEquals(new BigDecimal("11.25"), vendaCaptor.getValue().getDesconto());
+        assertEquals(new BigDecimal("112.50"), registrada.valorTotal());
+        assertEquals(new BigDecimal("11.25"), registrada.desconto());
+        assertEquals(new BigDecimal("101.25"), registrada.valorTotalComDesconto());
+        verify(notificadorEstoque).enviarAlerta("Produto de teste", 1);
     }
 
     private Item itemComEstoque(int quantidade) {
