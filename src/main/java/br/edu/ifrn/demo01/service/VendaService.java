@@ -12,7 +12,7 @@ import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.model.Venda;
-import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
+import br.edu.ifrn.demo01.pattern.strategy.DescontoStrategy;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
@@ -21,6 +21,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,7 +45,7 @@ public class VendaService {
     private final ItemRepository itemRepository;
     private final ClienteRepository clienteRepository;
     private final ItemService itemService;
-    private final DescontoVipStrategy descontoVipStrategy;
+    private final DescontoStrategy descontoStrategy;
     private final NotificadorFactory notificadorFactory;
 
     public VendaService(
@@ -51,13 +53,13 @@ public class VendaService {
             ItemRepository itemRepository,
             ClienteRepository clienteRepository,
             ItemService itemService,
-            DescontoVipStrategy descontoVipStrategy,
+            @Qualifier("descontoVipStrategy") DescontoStrategy descontoStrategy,
             NotificadorFactory notificadorFactory) {
         this.vendaRepository = vendaRepository;
         this.itemRepository = itemRepository;
         this.clienteRepository = clienteRepository;
         this.itemService = itemService;
-        this.descontoVipStrategy = descontoVipStrategy;
+        this.descontoStrategy = descontoStrategy;
         this.notificadorFactory = notificadorFactory;
     }
 
@@ -110,7 +112,7 @@ public class VendaService {
         }
 
         // A estratégia encapsula a política de desconto sem ramificações no fluxo da venda.
-        BigDecimal desconto = descontoVipStrategy.calcularDesconto(valorTotal);
+        BigDecimal desconto = descontoStrategy.calcularDesconto(valorTotal);
         venda.setDesconto(desconto);
         venda.setValorTotal(valorTotal.subtract(desconto));
         venda.setStatus("REALIZADA");

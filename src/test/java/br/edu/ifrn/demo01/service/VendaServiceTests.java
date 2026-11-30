@@ -12,7 +12,7 @@ import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
-import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
+import br.edu.ifrn.demo01.pattern.strategy.DescontoStrategy;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -50,7 +50,7 @@ class VendaServiceTests {
     private ItemService itemService;
 
     @Mock
-    private DescontoVipStrategy descontoVipStrategy;
+    private DescontoStrategy descontoStrategy;
 
     @Mock
     private NotificadorFactory notificadorFactory;
@@ -68,7 +68,7 @@ class VendaServiceTests {
                 itemRepository,
                 clienteRepository,
                 itemService,
-                descontoVipStrategy,
+                descontoStrategy,
                 notificadorFactory
         );
     }
@@ -90,7 +90,7 @@ class VendaServiceTests {
     void registrarVendaAbateEstoqueECancelarRestauraUmaUnicaVez() {
         Item item = itemComEstoque(5);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
-        when(descontoVipStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(descontoStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
         when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
         when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> {
             Venda venda = invocation.getArgument(0);
@@ -126,7 +126,7 @@ class VendaServiceTests {
     void registrarVendaAplicaDescontoVipEPersisteValorLiquido() {
         Item item = itemComEstoque(10);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
-        when(descontoVipStrategy.calcularDesconto(new BigDecimal("112.50")))
+        when(descontoStrategy.calcularDesconto(new BigDecimal("112.50")))
                 .thenReturn(new BigDecimal("11.25"));
         when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
         when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -147,7 +147,7 @@ class VendaServiceTests {
     void registrarVendaPersisteFormaDePagamentoInformada() {
         Item item = itemComEstoque(10);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
-        when(descontoVipStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(descontoStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
         when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         VendaRequestDTO dto = new VendaRequestDTO(

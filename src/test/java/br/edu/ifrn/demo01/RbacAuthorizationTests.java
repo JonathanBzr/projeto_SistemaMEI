@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -89,6 +90,37 @@ class RbacAuthorizationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itens\":[{\"itemId\":" + itemId + ",\"quantidade\":1}]}"))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void custoDoItemSoEExibidoParaMei() throws Exception {
+        MvcResult listaVendedor = mockMvc.perform(get("/api/itens")
+                        .header("Authorization", bearer(tokenVendedor)))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertNull(com.jayway.jsonpath.JsonPath.read(
+                listaVendedor.getResponse().getContentAsString(), "$.content[0].custo"));
+
+        MvcResult itemVendedor = mockMvc.perform(get("/api/itens/{id}", itemId)
+                        .header("Authorization", bearer(tokenVendedor)))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertNull(com.jayway.jsonpath.JsonPath.read(
+                itemVendedor.getResponse().getContentAsString(), "$.custo"));
+
+        MvcResult listaMei = mockMvc.perform(get("/api/itens")
+                        .header("Authorization", bearer(tokenMei)))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals(5.0, ((Number) com.jayway.jsonpath.JsonPath.read(
+                listaMei.getResponse().getContentAsString(), "$.content[0].custo")).doubleValue());
+
+        MvcResult itemMei = mockMvc.perform(get("/api/itens/{id}", itemId)
+                        .header("Authorization", bearer(tokenMei)))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertEquals(5.0, ((Number) com.jayway.jsonpath.JsonPath.read(
+                itemMei.getResponse().getContentAsString(), "$.custo")).doubleValue());
     }
 
     @Test

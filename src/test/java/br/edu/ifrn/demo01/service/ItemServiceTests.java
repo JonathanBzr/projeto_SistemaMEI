@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -49,12 +50,24 @@ class ItemServiceTests {
         when(itemRepository.findByAtivoTrue(pageable))
                 .thenReturn(new PageImpl<>(List.of(item), pageable, 6));
 
-        var resultado = itemService.listarTodos(1, 5);
+        var resultado = itemService.listarTodos(1, 5, true);
 
         assertEquals(6, resultado.getTotalElements());
         assertEquals(2, resultado.getTotalPages());
         assertEquals(1L, resultado.getContent().get(0).id());
         verify(itemRepository).findByAtivoTrue(pageable);
+    }
+
+    @Test
+    void listarTodosOcultaCustoQuandoNaoAutorizado() {
+        Item item = itemExistente("SKU-ATUAL");
+        var pageable = PageRequest.of(0, 10, Sort.by("id").descending());
+        when(itemRepository.findByAtivoTrue(pageable))
+                .thenReturn(new PageImpl<>(List.of(item), pageable, 1));
+
+        var resultado = itemService.listarTodos(0, 10, false);
+
+        assertNull(resultado.getContent().get(0).custo());
     }
 
     @Test

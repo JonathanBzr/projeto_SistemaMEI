@@ -45,21 +45,21 @@ public class ItemService {
         item.setAtivo(true);
 
         item = itemRepository.save(item);
-        return DtoFactory.criarItemResponse(item);
+        return DtoFactory.criarItemResponse(item, true);
     }
 
-    public Page<ItemResponseDTO> listarTodos(int page, int size) {
+    public Page<ItemResponseDTO> listarTodos(int page, int size, boolean podeVerCusto) {
         log.info("[SERVICE] Listando itens ativos");
         return itemRepository.findByAtivoTrue(PageRequest.of(page, size, Sort.by("id").descending()))
-                .map(DtoFactory::criarItemResponse);
+                .map(item -> DtoFactory.criarItemResponse(item, podeVerCusto));
     }
 
-    public ItemResponseDTO buscarPorId(Long id) {
+    public ItemResponseDTO buscarPorId(Long id, boolean podeVerCusto) {
         log.info("[SERVICE] Buscando item por identificador");
         Item item = itemRepository.findById(id)
                 .filter(Item::getAtivo)
                 .orElseThrow(() -> new RegraNegocioException("Item não encontrado ou inativo com ID: " + id));
-        return DtoFactory.criarItemResponse(item);
+        return DtoFactory.criarItemResponse(item, podeVerCusto);
     }
 
     @Transactional
@@ -94,7 +94,7 @@ public class ItemService {
         item.setQtdEstoque(dto.qtdEstoque());
 
         item = itemRepository.save(item);
-        return DtoFactory.criarItemResponse(item);
+        return DtoFactory.criarItemResponse(item, true);
     }
 
     @Transactional

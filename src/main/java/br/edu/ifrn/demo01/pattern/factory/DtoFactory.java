@@ -31,13 +31,13 @@ public final class DtoFactory {
         );
     }
 
-    public static ItemResponseDTO criarItemResponse(Item item) {
+    public static ItemResponseDTO criarItemResponse(Item item, boolean podeVerCusto) {
         return new ItemResponseDTO(
                 item.getId(),
                 item.getNome(),
                 item.getSku(),
                 item.getPrecoVenda(),
-                item.getCusto(),
+                podeVerCusto ? item.getCusto() : null,
                 item.getQtdEstoque(),
                 item.getAtivo()
         );

@@ -2,14 +2,17 @@ package br.edu.ifrn.demo01.controller;
 
 import br.edu.ifrn.demo01.dto.ItemRequestDTO;
 import br.edu.ifrn.demo01.dto.ItemResponseDTO;
+import br.edu.ifrn.demo01.model.Role;
+import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.service.ItemService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 
 /**
  * Camada de apresentação: recebe requisições HTTP de itens, delega ao service
@@ -40,19 +43,24 @@ public class ItemController {
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<Page<ItemResponseDTO>> listarTodos(
+            @AuthenticationPrincipal Usuario usuario,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/itens");
-        return ResponseEntity.ok(itemService.listarTodos(page, size));
+        boolean podeVerCusto = usuario.getRole() == Role.ROLE_MEI;
+        return ResponseEntity.ok(itemService.listarTodos(page, size, podeVerCusto));
     }
 
     // GET /api/itens/{id} -> consulta um item e responde 200 (OK).
     // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
-    public ResponseEntity<ItemResponseDTO> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<ItemResponseDTO> buscarPorId(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario usuario) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/itens/{}", id);
-        return ResponseEntity.ok(itemService.buscarPorId(id));
+        boolean podeVerCusto = usuario.getRole() == Role.ROLE_MEI;
+        return ResponseEntity.ok(itemService.buscarPorId(id, podeVerCusto));
     }
 
     // PUT /api/itens/{id} -> atualiza um item e responde 200 (OK).
