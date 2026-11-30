@@ -35,25 +35,6 @@ public class Item {
 
     public Item() {}
 
-    /**
-     * Abate a quantidade vendida quando o estoque foi inicializado.
-     * A verificação de disponibilidade é feita pelo serviço antes desta alteração.
-     */
-    public void abaterEstoque(Integer quantidade) {
-        if (this.qtdEstoque != null) {
-            this.qtdEstoque -= quantidade;
-        }
-    }
-
-    /**
-     * Devolve ao estoque a quantidade de uma venda cancelada, se o saldo estiver inicializado.
-     */
-    public void devolverEstoque(Integer quantidade) {
-        if (this.qtdEstoque != null) {
-            this.qtdEstoque += quantidade;
-        }
-    }
-
     // Getters e Setters
     public Long getId() {
         return id;

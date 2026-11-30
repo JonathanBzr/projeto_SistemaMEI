@@ -42,6 +42,7 @@ public class VendaService {
     private final VendaRepository vendaRepository;
     private final ItemRepository itemRepository;
     private final ClienteRepository clienteRepository;
+    private final ItemService itemService;
     private final DescontoVipStrategy descontoVipStrategy;
     private final NotificadorFactory notificadorFactory;
 
@@ -49,11 +50,13 @@ public class VendaService {
             VendaRepository vendaRepository,
             ItemRepository itemRepository,
             ClienteRepository clienteRepository,
+            ItemService itemService,
             DescontoVipStrategy descontoVipStrategy,
             NotificadorFactory notificadorFactory) {
         this.vendaRepository = vendaRepository;
         this.itemRepository = itemRepository;
         this.clienteRepository = clienteRepository;
+        this.itemService = itemService;
         this.descontoVipStrategy = descontoVipStrategy;
         this.notificadorFactory = notificadorFactory;
     }
@@ -85,12 +88,7 @@ public class VendaService {
                     .filter(Item::getAtivo)
                     .orElseThrow(() -> new RegraNegocioException("Item com ID " + itemDto.itemId() + " não encontrado ou está inativo"));
 
-            if (item.getQtdEstoque() < itemDto.quantidade()) {
-                throw new RegraNegocioException("Estoque insuficiente para o item '" + item.getNome() + "'. Disponível: " + item.getQtdEstoque());
-            }
-
-            item.abaterEstoque(itemDto.quantidade());
-            itemRepository.save(item);
+            itemService.abaterEstoque(itemDto.itemId(), itemDto.quantidade());
             if (item.getQtdEstoque() < 5) {
                 notificadorFactory.criarNotificador()
                         .enviarAlerta(item.getNome(), item.getQtdEstoque());
@@ -136,7 +134,7 @@ public class VendaService {
 
         for (ItemVenda iv : venda.getItens()) {
             Item item = iv.getItem();
-            item.devolverEstoque(iv.getQuantidade());
+            item.setQtdEstoque(item.getQtdEstoque() + iv.getQuantidade());
             itemRepository.save(item);
         }
 

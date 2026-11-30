@@ -58,6 +58,28 @@ class ItemServiceTests {
     }
 
     @Test
+    void abaterEstoqueAtualizaQuantidadeDoItem() {
+        Item item = itemExistente("SKU-ATUAL");
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+
+        itemService.abaterEstoque(1L, 2);
+
+        assertEquals(1, item.getQtdEstoque());
+        verify(itemRepository).save(item);
+    }
+
+    @Test
+    void abaterEstoqueRejeitaQuantidadeAcimaDoEstoque() {
+        Item item = itemExistente("SKU-ATUAL");
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+
+        assertThrows(RegraNegocioException.class, () -> itemService.abaterEstoque(1L, 4));
+
+        assertEquals(3, item.getQtdEstoque());
+        verify(itemRepository, never()).save(any(Item.class));
+    }
+
+    @Test
     void atualizarPermiteManterSkuDoProprioItem() {
         Item item = itemExistente("SKU-ATUAL");
         ItemRequestDTO dto = itemRequest("SKU-ATUAL");

@@ -63,6 +63,20 @@ public class ItemService {
     }
 
     @Transactional
+    public void abaterEstoque(Long itemId, Integer quantidade) {
+        Item item = itemRepository.findById(itemId)
+                .filter(Item::getAtivo)
+                .orElseThrow(() -> new RegraNegocioException("Item não encontrado"));
+
+        if (item.getQtdEstoque() < quantidade) {
+            throw new RegraNegocioException("Estoque insuficiente para o item: " + item.getNome());
+        }
+
+        item.setQtdEstoque(item.getQtdEstoque() - quantidade);
+        itemRepository.save(item);
+    }
+
+    @Transactional
     public ItemResponseDTO atualizar(Long id, ItemRequestDTO dto) {
         log.info("[SERVICE] Iniciando atualização de item");
         Item item = itemRepository.findById(id)

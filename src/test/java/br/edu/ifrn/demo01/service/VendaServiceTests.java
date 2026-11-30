@@ -16,10 +16,10 @@ import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -47,6 +47,8 @@ class VendaServiceTests {
     @Mock
     private ClienteRepository clienteRepository;
 
+    private ItemService itemService;
+
     @Mock
     private DescontoVipStrategy descontoVipStrategy;
 
@@ -56,8 +58,20 @@ class VendaServiceTests {
     @Mock
     private NotificadorEstoque notificadorEstoque;
 
-    @InjectMocks
     private VendaService vendaService;
+
+    @BeforeEach
+    void configurarServicos() {
+        itemService = new ItemService(itemRepository);
+        vendaService = new VendaService(
+                vendaRepository,
+                itemRepository,
+                clienteRepository,
+                itemService,
+                descontoVipStrategy,
+                notificadorFactory
+        );
+    }
 
     @Test
     void registrarVendaComQuantidadeAcimaDoEstoqueNaoAlteraEstoqueNemPersisteVenda() {
