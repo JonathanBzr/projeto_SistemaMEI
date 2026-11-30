@@ -10,6 +10,8 @@ import java.math.BigDecimal;
  * Entidade JPA que registra uma linha de venda em {@code tb_item_venda}.
  * Além das relações com venda e item, guarda preço, custo e subtotal no momento
  * da operação para preservar o histórico mesmo que os dados do item mudem.
+ * Cada linha pertence a uma venda, que pode ter várias linhas; a API usa DTOs em vez
+ * de serializar diretamente a relação bidirecional, evitando loop infinito no JSON.
  * Lombok {@code @Data} gera métodos de acesso e utilitários; os construtores
  * sem argumentos e completo são gerados por {@code @NoArgsConstructor} e
  * {@code @AllArgsConstructor}.
@@ -27,7 +29,8 @@ public class ItemVenda {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Cada linha pertence a uma venda e a um item do catálogo.
+    // Muitas linhas podem pertencer à mesma venda ou referenciar o mesmo item (N:1).
+    // LAZY adia o carregamento dessas entidades e reduz dados carregados sem necessidade.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venda_id")
     private Venda venda;

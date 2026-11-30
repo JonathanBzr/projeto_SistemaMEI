@@ -67,6 +67,7 @@ public class VendaService {
      * Registra a venda de forma atômica: valida e abate o estoque, calcula cada subtotal,
      * aplica a estratégia de desconto e persiste o resultado.
      */
+    // Se uma regra falhar durante o fluxo, a transação reverte estoque e venda para não deixar dados parciais.
     @Transactional
     public VendaResponseDTO registrarVenda(VendaRequestDTO dto, Usuario vendedor) {
         log.info("[SERVICE] Iniciando registro de venda");
@@ -145,6 +146,7 @@ public class VendaService {
         return DtoFactory.criarVendaResponse(vendaSalva);
     }
 
+    // PageRequest busca somente a página solicitada; Page também fornece total de elementos e páginas.
     @Transactional(readOnly = true)
     public Page<VendaResponseDTO> listarTodas(int page, int size) {
         log.info("[SERVICE] Listando todas as vendas");
@@ -153,6 +155,7 @@ public class VendaService {
                 .map(DtoFactory::criarVendaResponse);
     }
 
+    // A paginação evita carregar todas as vendas do vendedor na memória de uma só vez.
     @Transactional(readOnly = true)
     public Page<VendaResponseDTO> listarPorVendedor(Usuario vendedor, int page, int size) {
         log.info("[SERVICE] Listando vendas do vendedor");

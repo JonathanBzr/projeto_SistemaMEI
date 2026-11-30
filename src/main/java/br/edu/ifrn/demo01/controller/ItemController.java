@@ -39,7 +39,8 @@ public class ItemController {
         return ResponseEntity.status(HttpStatus.CREATED).body(itemService.cadastrar(dto));
     }
 
-    // GET /api/itens -> lista os itens ativos e responde 200 (OK).
+    // page é baseado em zero e size limita os itens retornados (padrão: 10).
+    // O principal fornece o perfil usado para ocultar o custo de quem não é MEI.
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
     public ResponseEntity<Page<ItemResponseDTO>> listarTodos(
@@ -51,6 +52,7 @@ public class ItemController {
         return ResponseEntity.ok(itemService.listarTodos(page, size, podeVerCusto));
     }
 
+    // O principal informa o perfil ao service para aplicar a mesma regra de visibilidade do custo.
     // GET /api/itens/{id} -> consulta um item e responde 200 (OK).
     // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @GetMapping("/{id}")

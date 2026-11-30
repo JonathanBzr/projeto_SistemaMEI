@@ -19,7 +19,10 @@ import java.math.BigDecimal;
 @Repository
 public interface VendaRepository extends JpaRepository<Venda, Long> {
 
-    /** Busca uma página de vendas com cliente e vendedor carregados em uma única consulta. */
+    /**
+     * Busca vendas com cliente e vendedor na consulta principal, evitando N+1 para essas
+     * relações. A coleção de itens continua LAZY e a paginação pode executar a consulta de contagem.
+     */
     @Query(value = """
         SELECT v
         FROM Venda v
@@ -29,7 +32,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         countQuery = "SELECT COUNT(v) FROM Venda v")
     Page<Venda> findAllComClienteEVendedor(Pageable pageable);
 
-    /** Busca uma página das vendas do vendedor com cliente e vendedor carregados. */
+    /** Aplica o mesmo JOIN FETCH da listagem geral, restrito às vendas do vendedor informado. */
     @Query(value = """
         SELECT v
         FROM Venda v
@@ -39,6 +42,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         """,
         countQuery = "SELECT COUNT(v) FROM Venda v WHERE v.vendedor.id = :vendedorId")
     Page<Venda> findAllComClienteEVendedorByVendedorId(
+            // Liga o argumento Java ao parâmetro nomeado da JPQL, sem concatenar valores na query.
             @Param("vendedorId") Long vendedorId,
             Pageable pageable);
 
@@ -53,6 +57,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         AND YEAR(v.dataHora) = :ano
         AND (:mes IS NULL OR MONTH(v.dataHora) = :mes)
     """)
+    // @Param faz binding dos valores nomeados e evita montar JPQL por concatenação de strings.
     BigDecimal somarFaturamentoPorAnoEMes(@Param("ano") int ano, @Param("mes") Integer mes);
 
     /** Conta as vendas realizadas no ano e, se informado, no mês selecionado. */
@@ -63,5 +68,6 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         AND YEAR(v.dataHora) = :ano
         AND (:mes IS NULL OR MONTH(v.dataHora) = :mes)
     """)
+    // Os parâmetros nomeados mantêm os valores separados da estrutura da consulta.
     Long contarVendasPorAnoEMes(@Param("ano") int ano, @Param("mes") Integer mes);
 }

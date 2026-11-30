@@ -33,6 +33,7 @@ public class VendaController {
         this.vendaService = vendaService;
     }
 
+    // @AuthenticationPrincipal injeta o usuário autenticado; o service o associa como vendedor da venda.
     // POST /api/vendas -> cria uma venda e responde 201 (Created).
     // @RequestBody converte o JSON em VendaRequestDTO; @Valid aplica as validações do DTO.
     @PostMapping
@@ -44,6 +45,8 @@ public class VendaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(vendaService.registrarVenda(dto, usuario));
     }
 
+    // O principal identifica o vendedor cujas vendas serão consultadas pelo service.
+    // page começa em 0; size limita a quantidade de resultados por página (padrão: 10).
     // GET /api/vendas/minhas -> lista as vendas do vendedor autenticado e responde 200 (OK).
     @GetMapping("/minhas")
     @PreAuthorize("hasAuthority('ROLE_VENDEDOR')")
@@ -55,6 +58,7 @@ public class VendaController {
         return ResponseEntity.ok(vendaService.listarPorVendedor(vendedor, page, size));
     }
 
+    // page é baseado em zero e size define o limite da página para evitar listas enormes.
     // GET /api/vendas -> lista todas as vendas e responde 200 (OK).
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_MEI')")

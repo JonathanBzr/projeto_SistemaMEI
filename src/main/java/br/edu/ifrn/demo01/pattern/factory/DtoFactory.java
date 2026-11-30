@@ -13,8 +13,9 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Factory responsável por centralizar a criação dos DTOs de resposta a partir das
- * entidades, mantendo essa conversão fora dos serviços e dos controllers.
+ * Factory que centraliza a criação dos DTOs de resposta a partir das entidades,
+ * mantendo a conversão fora dos controllers. Os DTOs também evitam expor relações
+ * JPA bidirecionais que poderiam causar recursão infinita na serialização JSON.
  */
 public final class DtoFactory {
 
@@ -31,6 +32,10 @@ public final class DtoFactory {
         );
     }
 
+    /**
+     * Omite o custo para quem não tem permissão, reduzindo o risco de divulgação
+     * indevida (Information Disclosure) dos dados comerciais.
+     */
     public static ItemResponseDTO criarItemResponse(Item item, boolean podeVerCusto) {
         return new ItemResponseDTO(
                 item.getId(),

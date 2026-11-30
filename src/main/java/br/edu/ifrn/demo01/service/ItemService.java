@@ -48,6 +48,10 @@ public class ItemService {
         return DtoFactory.criarItemResponse(item, true);
     }
 
+    /**
+     * Retorna uma página em vez de carregar o catálogo inteiro, limitando memória e tráfego
+     * conforme o tamanho solicitado.
+     */
     public Page<ItemResponseDTO> listarTodos(int page, int size, boolean podeVerCusto) {
         log.info("[SERVICE] Listando itens ativos");
         return itemRepository.findByAtivoTrue(PageRequest.of(page, size, Sort.by("id").descending()))
@@ -62,6 +66,10 @@ public class ItemService {
         return DtoFactory.criarItemResponse(item, podeVerCusto);
     }
 
+    /**
+     * Centraliza a validação e a baixa de estoque no serviço de itens (SRP);
+     * VendaService delega esta operação em vez de duplicar sua regra.
+     */
     @Transactional
     public void abaterEstoque(Long itemId, Integer quantidade) {
         Item item = itemRepository.findById(itemId)
