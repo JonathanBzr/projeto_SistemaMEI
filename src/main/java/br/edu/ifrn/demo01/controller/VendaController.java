@@ -15,8 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 /**
  * Camada de apresentação: recebe requisições HTTP, delega as operações de venda
@@ -48,17 +47,22 @@ public class VendaController {
     // GET /api/vendas/minhas -> lista as vendas do vendedor autenticado e responde 200 (OK).
     @GetMapping("/minhas")
     @PreAuthorize("hasAuthority('ROLE_VENDEDOR')")
-    public ResponseEntity<List<VendaResponseDTO>> listarMinhas(@AuthenticationPrincipal Usuario vendedor) {
+    public ResponseEntity<Page<VendaResponseDTO>> listarMinhas(
+            @AuthenticationPrincipal Usuario vendedor,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/vendas/minhas");
-        return ResponseEntity.ok(vendaService.listarPorVendedor(vendedor));
+        return ResponseEntity.ok(vendaService.listarPorVendedor(vendedor, page, size));
     }
 
     // GET /api/vendas -> lista todas as vendas e responde 200 (OK).
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_MEI')")
-    public ResponseEntity<List<VendaResponseDTO>> listarTodas() {
+    public ResponseEntity<Page<VendaResponseDTO>> listarTodas(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/vendas");
-        return ResponseEntity.ok(vendaService.listarTodas());
+        return ResponseEntity.ok(vendaService.listarTodas(page, size));
     }
 
     // PUT /api/vendas/{id}/cancelar -> cancela a venda identificada e responde 200 (OK).

@@ -25,11 +25,11 @@ import java.util.List;
 public class Venda {
 
     // Muitas vendas podem estar associadas ao mesmo cliente ou vendedor.
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vendedor_id")
     private Usuario vendedor;
     

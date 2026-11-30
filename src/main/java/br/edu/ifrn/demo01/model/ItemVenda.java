@@ -28,11 +28,11 @@ public class ItemVenda {
     private Long id;
 
     // Cada linha pertence a uma venda e a um item do catálogo.
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venda_id")
     private Venda venda;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "item_id")
     private Item item;
 

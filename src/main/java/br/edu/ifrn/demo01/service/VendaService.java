@@ -17,6 +17,10 @@ import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -141,20 +145,20 @@ public class VendaService {
         return DtoFactory.criarVendaResponse(vendaSalva);
     }
 
-    public List<VendaResponseDTO> listarTodas() {
+    @Transactional(readOnly = true)
+    public Page<VendaResponseDTO> listarTodas(int page, int size) {
         log.info("[SERVICE] Listando todas as vendas");
-        return vendaRepository.findAll()
-                .stream()
-                .map(DtoFactory::criarVendaResponse)
-                .toList();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return vendaRepository.findAllComClienteEVendedor(pageable)
+                .map(DtoFactory::criarVendaResponse);
     }
 
-    public List<VendaResponseDTO> listarPorVendedor(Usuario vendedor) {
+    @Transactional(readOnly = true)
+    public Page<VendaResponseDTO> listarPorVendedor(Usuario vendedor, int page, int size) {
         log.info("[SERVICE] Listando vendas do vendedor");
-        return vendaRepository.findAllByVendedorId(vendedor.getId())
-                .stream()
-                .map(DtoFactory::criarVendaResponse)
-                .toList();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        return vendaRepository.findAllComClienteEVendedorByVendedorId(vendedor.getId(), pageable)
+                .map(DtoFactory::criarVendaResponse);
     }
 
     public String gerarRecibo(Long id) {

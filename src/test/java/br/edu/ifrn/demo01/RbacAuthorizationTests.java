@@ -114,9 +114,9 @@ class RbacAuthorizationTests {
                 .andExpect(status().isOk())
                 .andReturn();
         String vendas = resultado.getResponse().getContentAsString();
-        assertEquals(1, ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$.length()")).intValue());
+        assertEquals(1, ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$.content.length()")).intValue());
         assertEquals(vendaDoVendedorId.intValue(),
-                ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$[0].id")).intValue());
+                ((Number) com.jayway.jsonpath.JsonPath.read(vendas, "$.content[0].id")).intValue());
     }
 
     @Test

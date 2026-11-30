@@ -9,8 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 /**
  * Camada de apresentação: recebe requisições HTTP de itens, delega ao service
@@ -40,9 +39,11 @@ public class ItemController {
     // GET /api/itens -> lista os itens ativos e responde 200 (OK).
     @GetMapping
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
-    public ResponseEntity<List<ItemResponseDTO>> listarTodos() {
+    public ResponseEntity<Page<ItemResponseDTO>> listarTodos(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/itens");
-        return ResponseEntity.ok(itemService.listarTodos());
+        return ResponseEntity.ok(itemService.listarTodos(page, size));
     }
 
     // GET /api/itens/{id} -> consulta um item e responde 200 (OK).

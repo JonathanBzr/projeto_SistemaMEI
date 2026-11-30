@@ -4,6 +4,9 @@ import br.edu.ifrn.demo01.dto.ItemRequestDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.repository.ItemRepository;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,6 +40,21 @@ class ItemServiceTests {
 
         assertThrows(RegraNegocioException.class, () -> itemService.cadastrar(dto));
         verify(itemRepository, never()).save(any(Item.class));
+    }
+
+    @Test
+    void listarTodosRetornaPaginaOrdenadaPorIdDecrescente() {
+        Item item = itemExistente("SKU-ATUAL");
+        var pageable = PageRequest.of(1, 5, Sort.by("id").descending());
+        when(itemRepository.findByAtivoTrue(pageable))
+                .thenReturn(new PageImpl<>(List.of(item), pageable, 6));
+
+        var resultado = itemService.listarTodos(1, 5);
+
+        assertEquals(6, resultado.getTotalElements());
+        assertEquals(2, resultado.getTotalPages());
+        assertEquals(1L, resultado.getContent().get(0).id());
+        verify(itemRepository).findByAtivoTrue(pageable);
     }
 
     @Test

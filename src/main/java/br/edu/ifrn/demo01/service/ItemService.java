@@ -7,10 +7,11 @@ import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.pattern.factory.DtoFactory;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /**
  * Camada de regra de negócio de itens, independente do protocolo HTTP.
@@ -47,12 +48,10 @@ public class ItemService {
         return DtoFactory.criarItemResponse(item);
     }
 
-    public List<ItemResponseDTO> listarTodos() {
+    public Page<ItemResponseDTO> listarTodos(int page, int size) {
         log.info("[SERVICE] Listando itens ativos");
-        return itemRepository.findByAtivoTrue()
-                .stream()
-                .map(DtoFactory::criarItemResponse)
-                .toList();
+        return itemRepository.findByAtivoTrue(PageRequest.of(page, size, Sort.by("id").descending()))
+                .map(DtoFactory::criarItemResponse);
     }
 
     public ItemResponseDTO buscarPorId(Long id) {

@@ -13,6 +13,9 @@ import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
 import br.edu.ifrn.demo01.pattern.strategy.DescontoVipStrategy;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -152,6 +155,24 @@ class VendaServiceTests {
         vendaLegada.setFormaPagamento(null);
 
         assertEquals("NAO_INFORMADO", DtoFactory.criarVendaResponse(vendaLegada).formaPagamento());
+    }
+
+    @Test
+    void listarTodasRetornaPaginaOrdenadaPorIdDecrescente() {
+        Venda venda = new Venda();
+        venda.setId(7L);
+        venda.setStatus("REALIZADA");
+        venda.setValorTotal(new BigDecimal("25.00"));
+        var pageable = PageRequest.of(0, 10, Sort.by("id").descending());
+        when(vendaRepository.findAllComClienteEVendedor(pageable))
+                .thenReturn(new PageImpl<>(List.of(venda), pageable, 11));
+
+        var resultado = vendaService.listarTodas(0, 10);
+
+        assertEquals(11, resultado.getTotalElements());
+        assertEquals(2, resultado.getTotalPages());
+        assertEquals(7L, resultado.getContent().get(0).id());
+        verify(vendaRepository).findAllComClienteEVendedor(pageable);
     }
 
     private Item itemComEstoque(int quantidade) {

@@ -1,13 +1,14 @@
 package br.edu.ifrn.demo01.repository;
 
 import br.edu.ifrn.demo01.model.Venda;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 /**
  * Repositório de persistência de {@link Venda}.
@@ -18,8 +19,28 @@ import java.util.List;
 @Repository
 public interface VendaRepository extends JpaRepository<Venda, Long> {
 
-    /** Busca todas as vendas associadas ao identificador do vendedor informado. */
-    List<Venda> findAllByVendedorId(Long vendedorId);
+    /** Busca uma página de vendas com cliente e vendedor carregados em uma única consulta. */
+    @Query(value = """
+        SELECT v
+        FROM Venda v
+        LEFT JOIN FETCH v.cliente
+        LEFT JOIN FETCH v.vendedor
+        """,
+        countQuery = "SELECT COUNT(v) FROM Venda v")
+    Page<Venda> findAllComClienteEVendedor(Pageable pageable);
+
+    /** Busca uma página das vendas do vendedor com cliente e vendedor carregados. */
+    @Query(value = """
+        SELECT v
+        FROM Venda v
+        LEFT JOIN FETCH v.cliente
+        LEFT JOIN FETCH v.vendedor
+        WHERE v.vendedor.id = :vendedorId
+        """,
+        countQuery = "SELECT COUNT(v) FROM Venda v WHERE v.vendedor.id = :vendedorId")
+    Page<Venda> findAllComClienteEVendedorByVendedorId(
+            @Param("vendedorId") Long vendedorId,
+            Pageable pageable);
 
     /**
      * Soma os valores das vendas realizadas no ano e, opcionalmente, no mês informados.
