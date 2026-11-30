@@ -17,13 +17,13 @@ public class Usuario {
     private Long id;
 
     // Restringe a coluna para não nula e impede e-mails duplicados.
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String senha;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String nome;
 
     // O perfil é armazenado como texto, facilitando a leitura do valor no banco.

@@ -40,12 +40,16 @@ public class Venda {
 
     private LocalDateTime dataHora = LocalDateTime.now();
 
+    @Column(precision = 10, scale = 2)
     private BigDecimal valorTotal; // Alterado de Double para BigDecimal
 
+    @Column(precision = 10, scale = 2)
     private BigDecimal desconto = BigDecimal.ZERO;
 
+    @Column(length = 20)
     private String status;
 
+    @Column(length = 20)
     private String formaPagamento = "NAO_INFORMADO";
 
     // A relação é mapeada pelo campo "venda" em ItemVenda e persiste os itens em cascata.

@@ -22,11 +22,11 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String nome;
 
     // Um CPF/CNPJ não pode ser nulo nem duplicado entre os clientes.
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = true, length = 14)
     private String cpfCnpj;
 
     private String telefone;
