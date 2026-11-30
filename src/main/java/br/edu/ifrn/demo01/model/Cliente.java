@@ -29,6 +29,9 @@ public class Cliente {
     @Column(nullable = false, unique = true, length = 14)
     private String cpfCnpj;
 
+    @Column(length = 20)
     private String telefone;
+
+    @Column(length = 150)
     private String email;
 }

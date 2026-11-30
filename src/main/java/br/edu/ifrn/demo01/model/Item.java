@@ -18,7 +18,7 @@ public class Item {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 150)
+    @Column(nullable = false, length = 150)
     private String nome;
     @Column(nullable = false, unique = true, length = 50)
     private String sku;
