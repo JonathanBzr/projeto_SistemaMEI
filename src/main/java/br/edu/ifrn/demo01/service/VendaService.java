@@ -10,6 +10,7 @@ import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.model.Cliente;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.ItemVenda;
+import br.edu.ifrn.demo01.model.Role;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.model.Venda;
 import br.edu.ifrn.demo01.pattern.strategy.DescontoStrategy;
@@ -21,7 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -164,10 +165,20 @@ public class VendaService {
                 .map(DtoFactory::criarVendaResponse);
     }
 
-    public String gerarRecibo(Long id) {
+    public String gerarRecibo(Long id, Usuario usuarioAutenticado) {
         log.info("[SERVICE] Gerando recibo de venda");
         Venda venda = vendaRepository.findById(id)
                 .orElseThrow(() -> new RegraNegocioException("Venda não encontrada com ID: " + id));
+
+        // Verifica a propriedade do recurso antes de montar dados sensíveis do recibo.
+        boolean vendedorDono =
+                venda.getVendedor() != null
+                        && venda.getVendedor().getId().equals(usuarioAutenticado.getId());
+        boolean usuarioMei = usuarioAutenticado.getRole() == Role.ROLE_MEI;
+
+        if (!usuarioMei && !vendedorDono) {
+            throw new AccessDeniedException("A venda pertence a outro usuário");
+        }
 
         StringBuilder recibo = new StringBuilder();
         recibo.append("=========================================\n");

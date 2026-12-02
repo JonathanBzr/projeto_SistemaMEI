@@ -152,6 +152,89 @@ class RbacAuthorizationTests {
     }
 
     @Test
+    void requisicaoProtegidaSemTokenRetorna401Json() throws Exception {
+        mockMvc.perform(get("/api/itens"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.status").value(401))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.erro").value("Não autenticado"));
+    }
+
+    @Test
+    void bearerTokenInvalidoRetorna401Json() throws Exception {
+        mockMvc.perform(get("/api/itens")
+                        .header("Authorization", bearer("token-invalido")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void vendedorEmRotaAdministrativaRetorna403Json() throws Exception {
+        mockMvc.perform(post("/api/itens")
+                .header("Authorization", bearer(tokenVendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Item proibido\",\"sku\":\"SKU-403\",\"precoVenda\":10,\"custo\":5,\"qtdEstoque\":1}"))
+        .andExpect(status().isForbidden())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.status").value(403))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.erro").value("Acesso Negado"));
+    }
+
+    @Test
+    void loginComSenhaIncorretaRetorna401Json() throws Exception {
+        Usuario usuario = usuarioRepository.findByEmail("vendedor@example.test").orElseThrow();
+        org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder =
+        new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+        usuario.setSenha(encoder.encode("senha-correta"));
+        usuarioRepository.save(usuario);
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"vendedor@example.test\",\"senha\":\"senha-incorreta\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.status").value(401))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.erro").value("Não autenticado"));
+    }
+
+    @Test
+    void vendedorNaoPodeEmitirReciboDeOutroVendedor() throws Exception {
+        mockMvc.perform(post("/api/vendas")
+                .header("Authorization", bearer(tokenVendedor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"itens\":[{\"itemId\":" + itemId + ",\"quantidade\":1}]}"))
+        .andExpect(status().isCreated());
+
+        Long idVendaOutroVendedor;
+        MvcResult vendaOutro = mockMvc.perform(post("/api/vendas")
+                .header("Authorization", bearer(criarUsuario(
+                        "recibo-outro@example.test", Role.ROLE_VENDEDOR)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"itens\":[{\"itemId\":" + itemId + ",\"quantidade\":1}]}"))
+        .andExpect(status().isCreated())
+        .andReturn();
+        // JSON representa números inteiros sem garantir o tipo Java; convertemos por Number.
+        idVendaOutroVendedor = ((Number) com.jayway.jsonpath.JsonPath.read(
+        vendaOutro.getResponse().getContentAsString(), "$.id")).longValue();
+
+        mockMvc.perform(get("/api/vendas/{id}/recibo", idVendaOutroVendedor)
+                .header("Authorization", bearer(tokenVendedor)))
+        .andExpect(status().isForbidden())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                .jsonPath("$.status").value(403));
+    }
+
+    @Test
     void registroPublicoNaoPermiteEscolherRole() throws Exception {
         MvcResult resultado = mockMvc.perform(post("/api/auth/registrar")
                         .contentType(MediaType.APPLICATION_JSON)
