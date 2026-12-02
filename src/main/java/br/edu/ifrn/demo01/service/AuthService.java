@@ -9,6 +9,9 @@ import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.repository.UsuarioRepository;
 import br.edu.ifrn.demo01.security.JwtService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,14 +26,17 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
 
     public AuthService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            AuthenticationManager authenticationManager) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
     }
 
     public TokenResponseDTO registrar(RegisterRequestDTO dto) {
@@ -53,12 +59,17 @@ public class AuthService {
 
     public TokenResponseDTO login(LoginRequestDTO dto) {
         log.info("[SERVICE] Iniciando autenticação de usuário");
-        Usuario usuario = usuarioRepository.findByEmail(dto.email())
-                .orElseThrow(() -> new RegraNegocioException("Credenciais inválidas."));
+        // UserDetailsService busca o usuario no banco e o PasswordEncoder confere o hash.
+        // A excecao BadCredentialsException sera convertida pelo handler global em HTTP 401.
+        authenticationManager.authenticate(
+                UsernamePasswordAuthenticationToken.unauthenticated(
+                        dto.email(),
+                        dto.senha()
+                )
+        );
 
-        if (!passwordEncoder.matches(dto.senha(), usuario.getSenha())) {
-            throw new RegraNegocioException("Credenciais inválidas.");
-        }
+        Usuario usuario = usuarioRepository.findByEmail(dto.email())
+                .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas."));
 
         String token = jwtService.gerarToken(usuario.getEmail(), usuario.getRole());
         return new TokenResponseDTO(token);
