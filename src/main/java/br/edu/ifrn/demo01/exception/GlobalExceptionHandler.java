@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +23,23 @@ import java.util.List;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // Credenciais inválidas representam falha de autenticação e devem retornar 401.
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErroResposta> tratarCredenciaisInvalidas(
+            BadCredentialsException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("[CONTROLLER] Tentativa de autenticação rejeitada: {}", request.getRequestURI());
+        ErroResposta erro = new ErroResposta(
+            Instant.now(),
+            HttpStatus.UNAUTHORIZED.value(),
+            "Não autenticado",
+            "Credenciais inválidas",
+            null
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(erro);
+    }
 
     // Trata erros de regras de negócio (ex: falta de stock)
     @ExceptionHandler(RegraNegocioException.class)
