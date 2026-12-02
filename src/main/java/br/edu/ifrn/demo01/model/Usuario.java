@@ -1,6 +1,12 @@
 package br.edu.ifrn.demo01.model;
 
 import jakarta.persistence.*;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import java.util.Collection;
+import java.util.List;
+
 
 /**
  * Entidade JPA que representa um usuário e é persistida na tabela {@code tb_usuario}.
@@ -9,7 +15,7 @@ import jakarta.persistence.*;
 @Entity
 // Define explicitamente o nome da tabela correspondente no banco de dados.
 @Table(name = "tb_usuario")
-public class Usuario {
+public class Usuario implements UserDetails {
 
     // Chave primária; o banco gera o identificador ao inserir um novo usuário.
     @Id
@@ -78,4 +84,33 @@ public class Usuario {
     public void setRole(Role role) {
         this.role = role;
     }
+
+    // --- UserDetails ---
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority(role.name()));
+    }
+
+    @Override
+    public String getUsername() {
+        return email;
+    }
+
+    @Override
+    public String getPassword() {
+        return senha;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() { return true; }
+
+    @Override
+    public boolean isAccountNonLocked() { return true; }
+
+    @Override
+    public boolean isCredentialsNonExpired() { return true; }
+
+    @Override
+    public boolean isEnabled() { return true; }
 }

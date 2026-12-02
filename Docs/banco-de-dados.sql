@@ -111,20 +111,23 @@ COMMENT ON COLUMN tb_item.ativo   IS 'Soft-delete: FALSE oculta o item sem remov
 --   O status é armazenado como texto: 'REALIZADA' ou 'CANCELADA'.
 -- -----------------------------------------------------------------------------
 CREATE TABLE tb_venda (
-    id          BIGSERIAL      NOT NULL,
-    cliente_id  BIGINT,
-    data_hora   TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    valor_total NUMERIC(15, 2),
-    status      VARCHAR(20)    NOT NULL DEFAULT 'REALIZADA',
+    id           BIGSERIAL      NOT NULL,
+    cliente_id   BIGINT,
+    vendedor_id  BIGINT,
+    data_hora    TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    valor_total  NUMERIC(15, 2),
+    status       VARCHAR(20)    NOT NULL DEFAULT 'REALIZADA',
 
-    CONSTRAINT pk_venda        PRIMARY KEY (id),
-    CONSTRAINT fk_venda_cli    FOREIGN KEY (cliente_id) REFERENCES tb_cliente (id),
-    CONSTRAINT ck_venda_status CHECK       (status IN ('REALIZADA', 'CANCELADA'))
+    CONSTRAINT pk_venda           PRIMARY KEY (id),
+    CONSTRAINT fk_venda_cli       FOREIGN KEY (cliente_id)  REFERENCES tb_cliente  (id),
+    CONSTRAINT fk_venda_vendedor  FOREIGN KEY (vendedor_id) REFERENCES tb_usuario  (id),
+    CONSTRAINT ck_venda_status    CHECK       (status IN ('REALIZADA', 'CANCELADA'))
 );
 
-COMMENT ON TABLE  tb_venda            IS 'Cabeçalho das vendas realizadas.';
-COMMENT ON COLUMN tb_venda.status     IS 'Estado da venda: REALIZADA (padrão) ou CANCELADA.';
-COMMENT ON COLUMN tb_venda.cliente_id IS 'Nullable: venda de balcão sem identificação de cliente é permitida.';
+COMMENT ON TABLE  tb_venda              IS 'Cabeçalho das vendas realizadas.';
+COMMENT ON COLUMN tb_venda.status       IS 'Estado da venda: REALIZADA (padrão) ou CANCELADA.';
+COMMENT ON COLUMN tb_venda.cliente_id   IS 'Nullable: venda de balcão sem identificação de cliente é permitida.';
+COMMENT ON COLUMN tb_venda.vendedor_id  IS 'Usuário (MEI ou Vendedor) que registrou a venda.';
 
 
 -- -----------------------------------------------------------------------------
@@ -165,6 +168,9 @@ CREATE INDEX idx_venda_data_hora  ON tb_venda     (data_hora);
 
 -- Filtro por status (REALIZADA / CANCELADA)
 CREATE INDEX idx_venda_status     ON tb_venda     (status);
+
+-- Busca de vendas por operador/vendedor
+CREATE INDEX idx_venda_vendedor   ON tb_venda     (vendedor_id);
 
 -- Busca de itens da venda (consultas de detalhe e cancelamento)
 CREATE INDEX idx_iv_venda         ON tb_item_venda (venda_id);
