@@ -92,8 +92,12 @@ public class VendaController {
     // @PathVariable vincula o segmento {id} da URL ao parâmetro id.
     @GetMapping(value = "/{id}/recibo", produces = MediaType.TEXT_PLAIN_VALUE)
     @PreAuthorize("hasAnyAuthority('ROLE_MEI', 'ROLE_VENDEDOR')")
-    public ResponseEntity<String> emitirRecibo(@PathVariable Long id) {
+    public ResponseEntity<String> emitirRecibo(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario usuario
+    ) {
         log.info("[CONTROLLER] Requisição recebida: GET /api/vendas/{}/recibo", id);
-        return ResponseEntity.ok(vendaService.gerarRecibo(id));
+        // O service aplica autorização por objeto: vendedor só consulta vendas próprias.
+        return ResponseEntity.ok(vendaService.gerarRecibo(id, usuario));
     }
 }
