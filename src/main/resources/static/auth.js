@@ -14,23 +14,30 @@ function parseJwt(token) {
   }
 }
 
+// Migra a sessão persistente antiga uma única vez e remove os tokens de localStorage.
+for (const key of ['mei_token', 'mei_role', 'mei_nome']) {
+  const legacyValue = localStorage.getItem(key);
+  if (!sessionStorage.getItem(key) && legacyValue) sessionStorage.setItem(key, legacyValue);
+  localStorage.removeItem(key);
+}
+
 /**
- * Persiste token e dados do usuário no localStorage.
+ * Mantém os dados da sessão apenas enquanto a aba do navegador estiver aberta.
  */
 function saveSession(tokenData) {
-  localStorage.setItem('mei_token', tokenData.token);
+  sessionStorage.setItem('mei_token', tokenData.token);
   const payload = parseJwt(tokenData.token);
   // O Spring Security armazena roles em "authorities" ou "roles"
   const authorities = payload.authorities || payload.roles || payload.role || '';
   const roleStr = Array.isArray(authorities) ? authorities[0] : authorities;
-  localStorage.setItem('mei_role', roleStr || '');
-  localStorage.setItem('mei_nome', payload.nome || payload.sub || '');
+  sessionStorage.setItem('mei_role', roleStr || '');
+  sessionStorage.setItem('mei_nome', payload.nome || payload.sub || '');
 }
 
 function clearSession() {
-  localStorage.removeItem('mei_token');
-  localStorage.removeItem('mei_role');
-  localStorage.removeItem('mei_nome');
+  sessionStorage.removeItem('mei_token');
+  sessionStorage.removeItem('mei_role');
+  sessionStorage.removeItem('mei_nome');
 }
 
 /* ---- Login ---- */

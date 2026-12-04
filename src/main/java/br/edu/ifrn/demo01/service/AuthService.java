@@ -8,6 +8,7 @@ import br.edu.ifrn.demo01.model.Role;
 import br.edu.ifrn.demo01.model.Usuario;
 import br.edu.ifrn.demo01.repository.UsuarioRepository;
 import br.edu.ifrn.demo01.security.JwtService;
+import br.edu.ifrn.demo01.security.OAuth2LoginCodeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,16 +28,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final OAuth2LoginCodeService loginCodeService;
 
     public AuthService(
             UsuarioRepository usuarioRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            AuthenticationManager authenticationManager) {
+            AuthenticationManager authenticationManager,
+            OAuth2LoginCodeService loginCodeService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.loginCodeService = loginCodeService;
     }
 
     public TokenResponseDTO registrar(RegisterRequestDTO dto) {
@@ -73,5 +77,13 @@ public class AuthService {
 
         String token = jwtService.gerarToken(usuario.getEmail(), usuario.getRole());
         return new TokenResponseDTO(token);
+    }
+
+    public TokenResponseDTO trocarCodigoOAuth2(String code) {
+        String email = loginCodeService.consume(code)
+                .orElseThrow(() -> new BadCredentialsException("Código OAuth2 inválido ou expirado."));
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new BadCredentialsException("Código OAuth2 inválido ou expirado."));
+        return new TokenResponseDTO(jwtService.gerarToken(usuario.getEmail(), usuario.getRole()));
     }
 }

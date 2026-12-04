@@ -496,10 +496,10 @@
   <script src="faturamento.js"></script>
   <script>
     // ---- Proteção de rota ----
-    const token = localStorage.getItem('mei_token');
+    const token = sessionStorage.getItem('mei_token');
     if (!token) window.location.href = 'index.html';
 
-    const role = localStorage.getItem('mei_role') || '';
+    const role = sessionStorage.getItem('mei_role') || '';
     const isMei = role === 'ROLE_MEI';
     document.querySelector('#nav-vendas .nav-label').textContent = isMei ? 'Vendas' : 'Minhas Vendas';
     document.getElementById('nav-vendas').style.display = '';
@@ -565,8 +565,8 @@
 
     // ---- Info do usuário na sidebar ----
     function loadUserInfo() {
-      const nome = localStorage.getItem('mei_nome') || 'Usuário';
-      const role = localStorage.getItem('mei_role') || '';
+      const nome = sessionStorage.getItem('mei_nome') || 'Usuário';
+      const role = sessionStorage.getItem('mei_role') || '';
       document.getElementById('user-name').textContent = nome;
       document.getElementById('user-role').textContent = role === 'ROLE_MEI' ? 'MEI / Dono' : 'Vendedor';
       document.getElementById('user-avatar').textContent = nome.charAt(0).toUpperCase();

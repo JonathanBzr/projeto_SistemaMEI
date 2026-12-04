@@ -15,6 +15,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -39,66 +41,74 @@ public class SecurityConfig {
 
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
     private final UsuarioJwtAuthenticationConverter jwtAuthenticationConverter;
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final ObjectMapper objectMapper;
     private final String allowedOrigins;
 
     public SecurityConfig(
             OAuth2SuccessHandler oAuth2SuccessHandler,
             UsuarioJwtAuthenticationConverter jwtAuthenticationConverter,
+            AuthRateLimitFilter authRateLimitFilter,
             ObjectMapper objectMapper,
             @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}")
             String allowedOrigins
     ) {
         this.oAuth2SuccessHandler = oAuth2SuccessHandler;
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
+        this.authRateLimitFilter = authRateLimitFilter;
         this.objectMapper = objectMapper;
         this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
+    @Order(1)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                // APIs REST autenticadas por token não precisam que o navegador envie CSRF.
+                .securityMatcher("/api/**")
                 .csrf(csrf -> csrf.disable())
-
-                // Controla quais dominios e metodos HTTP podem chamar a API.
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
-
-                // OAuth2 precisa de sessão transitória para o fluxo Google. API REST continua
-                // autenticando cada requisição pelo Bearer JWT, sem confiar em JSESSIONID.
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-
-                // Conclui o fluxo de login pelo Google e entrega o JWT da aplicação ao frontend.
-                .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
-
-                // O Resource Server valida assinatura, validade e claims do Bearer JWT.
+                // REST é stateless: um JSESSIONID do OAuth2 nunca autentica uma requisição da API.
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint(authenticationEntryPoint())
                         .accessDeniedHandler(accessDeniedHandler())
                 )
-
+                .addFilterBefore(authRateLimitFilter, BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
-                        // Autenticação, callbacks OAuth2, console H2 e arquivos públicos não exigem JWT.
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/oauth2/**", "/login/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/error").permitAll()
-                        .requestMatchers(
-                            "/", "/index.html", "/dashboard.html",
-                            "/*.js", "/*.css", "/*.ico", "/*.png"
-                        ).permitAll()
-                        // Qualquer outra rota exige uma identidade autenticada.
                         .anyRequest().authenticated()
                 )
-
-                // Converte falhas de autenticacao e autorizacao em JSON estruturado.
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint())
                         .accessDeniedHandler(accessDeniedHandler())
                 )
+                .build();
+    }
 
+    @Bean
+    @Order(2)
+    public SecurityFilterChain browserSecurityFilterChain(HttpSecurity http) throws Exception {
+        return http
+                // Somente OAuth2 e páginas estáticas usam sessão; a console H2 permanece inacessível.
+                .securityMatcher("/oauth2/**", "/login/**", "/error", "/", "/index.html",
+                        "/dashboard.html", "/*.js", "/*.css", "/*.ico", "/*.png")
+                .csrf(csrf -> csrf.disable())
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .oauth2Login(oauth2 -> oauth2.successHandler(oAuth2SuccessHandler))
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .build();
+    }
+
+    @Bean
+    @Order(3)
+    public SecurityFilterChain denyUnmatchedRequests(HttpSecurity http) throws Exception {
+        // Inclui qualquer rota não listada nas cadeias explícitas, sem deixar caminhos desprotegidos.
+        return http
+                .securityMatcher("/**")
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().denyAll())
                 .build();
     }
 

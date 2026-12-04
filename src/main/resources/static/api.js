@@ -15,7 +15,7 @@ const BASE_URL = window.location.port === '8080' ? '' : 'http://localhost:8080';
 async function api(method, path, body = null, plain = false) {
   const headers = { 'Content-Type': 'application/json' };
 
-  const token = localStorage.getItem('mei_token');
+  const token = sessionStorage.getItem('mei_token');
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const opts = { method, headers };

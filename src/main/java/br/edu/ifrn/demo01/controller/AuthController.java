@@ -1,6 +1,7 @@
 package br.edu.ifrn.demo01.controller;
 
 import br.edu.ifrn.demo01.dto.LoginRequestDTO;
+import br.edu.ifrn.demo01.dto.OAuth2CodeExchangeRequest;
 import br.edu.ifrn.demo01.dto.RegisterRequestDTO;
 import br.edu.ifrn.demo01.dto.TokenResponseDTO;
 import br.edu.ifrn.demo01.service.AuthService;
@@ -39,6 +40,19 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<TokenResponseDTO> login(@Valid @RequestBody LoginRequestDTO dto) {
         log.info("[CONTROLLER] Requisição recebida: POST /api/auth/login");
-        return ResponseEntity.ok(authService.login(dto));
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(authService.login(dto));
+    }
+
+    // O código OAuth2 é curto, opaco e de uso único; o JWT é entregue apenas no corpo da resposta.
+    @PostMapping("/oauth2/exchange")
+    public ResponseEntity<TokenResponseDTO> trocarCodigoOAuth2(
+            @Valid @RequestBody OAuth2CodeExchangeRequest request
+    ) {
+        log.info("[CONTROLLER] Requisição recebida: POST /api/auth/oauth2/exchange");
+        return ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(authService.trocarCodigoOAuth2(request.code()));
     }
 }

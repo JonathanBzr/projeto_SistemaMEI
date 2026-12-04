@@ -15,6 +15,8 @@ Defina as variáveis e inicie a aplicação em PowerShell:
 $env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/sistema_mei"
 $env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "<senha-do-postgres>"
+$env:JWT_SECRET = "<segredo-aleatorio-com-pelo-menos-32-bytes>"
+$env:INITIAL_ADMIN_PASSWORD = "<senha-forte-para-o-primeiro-usuario-mei>"
 $env:GOOGLE_CLIENT_ID = "<client-id>"
 $env:GOOGLE_CLIENT_SECRET = "<client-secret>"
 .\mvnw.cmd spring-boot:run
@@ -44,11 +46,11 @@ Se a JVM de testes em fork falhar por limite de memória do ambiente, tente exec
 | `prod` | PostgreSQL | Requer `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` no ambiente. |
 | `test` | H2 em memória, schema recriado | Testes automatizados; configurações em `src/test/resources/application-test.properties`. |
 
-Google OAuth2 usa `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` nos profiles não-test. O segredo JWT deve ser configurado por `JWT_SECRET` em ambiente persistente; o código ainda contém um valor padrão de desenvolvimento.
+Google OAuth2 usa `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` nos profiles não-test. `JWT_SECRET` é obrigatório em todos os profiles. `INITIAL_ADMIN_PASSWORD` só é obrigatório quando o banco ainda não contém usuários.
 
 ## Suíte automatizada
 
-A suíte possui 12 métodos `@Test`, distribuídos em quatro classes:
+A suíte contém testes de serviço, segurança RBAC, sessão stateless, JWT expirado/inválido, CORS e integração do código OAuth2 de uso único.
 
 | Classe | Quantidade | Cobertura principal |
 |---|---:|---|

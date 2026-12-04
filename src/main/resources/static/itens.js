@@ -19,7 +19,7 @@ async function loadItens() {
 
 function renderItens(lista) {
   const wrap = document.getElementById('itens-list');
-  const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
+  const isMei = sessionStorage.getItem('mei_role') === 'ROLE_MEI';
 
   if (!lista.length) {
     wrap.innerHTML = '<div class="empty-state"><span><i class="fa-solid fa-box-open" aria-hidden="true"></i></span><p>Nenhum produto cadastrado</p></div>';

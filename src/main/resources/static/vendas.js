@@ -388,7 +388,7 @@ async function loadVendas() {
   wrap.innerHTML = '<div class="loading-state">Carregando vendas...</div>';
 
   try {
-    const role = localStorage.getItem('mei_role');
+    const role = sessionStorage.getItem('mei_role');
     const endpoint = role === 'ROLE_MEI' ? '/api/vendas' : '/api/vendas/minhas';
     _todasVendas = await api('GET', endpoint);
     applyVendasFilter();
@@ -468,7 +468,7 @@ async function abrirDetalheVenda(id) {
 
   // Apenas o MEI pode cancelar vendas.
   const btnCancelar = document.getElementById('btn-cancelar-venda');
-  const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
+  const isMei = sessionStorage.getItem('mei_role') === 'ROLE_MEI';
   btnCancelar.classList.toggle('hidden', !isMei || venda.status !== 'REALIZADA');
 
   openModal('modal-venda-detalhe');
@@ -476,7 +476,7 @@ async function abrirDetalheVenda(id) {
 
 async function cancelarVendaAtual() {
   if (!_vendaAtual) return;
-  if (localStorage.getItem('mei_role') !== 'ROLE_MEI') return;
+  if (sessionStorage.getItem('mei_role') !== 'ROLE_MEI') return;
   if (!window.confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
 
   try {

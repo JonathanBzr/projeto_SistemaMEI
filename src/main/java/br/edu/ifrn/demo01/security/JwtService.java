@@ -74,8 +74,10 @@ public class JwtService {
     public boolean isTokenValido(String token) {
         try {
             Jwt jwt = decode(token);
-            return jwt.getSubject() != null && Role.valueOf(jwt.getClaimAsString("role")) != null;
-        } catch (org.springframework.security.oauth2.jwt.JwtException | IllegalArgumentException exception) {
+            String role = jwt.getClaimAsString("role");
+            return jwt.getSubject() != null && role != null && Role.valueOf(role) != null;
+        } catch (org.springframework.security.oauth2.jwt.JwtException
+                 | IllegalArgumentException exception) {
             return false;
         }
     }

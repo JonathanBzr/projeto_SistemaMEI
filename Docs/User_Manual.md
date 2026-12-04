@@ -8,7 +8,7 @@ Abra `http://localhost:8080/` quando a aplicação estiver em execução.
 - **Entrar com o Google:** use o botão Google e conclua a autenticação no provedor. No retorno, o sistema cria uma conta vendedor caso o e-mail ainda não exista.
 - **Criar conta:** o registro pela tela cria um usuário `ROLE_VENDEDOR`. A atribuição de MEI não é oferecida pelo cadastro público.
 
-Em uma base local vazia, o `DataInitializer` cria `admin@mei.local` com senha inicial `admin123`. Use somente em desenvolvimento local.
+Em uma base vazia, o `DataInitializer` cria a conta MEI inicial usando `INITIAL_ADMIN_EMAIL` (padrão `admin@mei.local`) e `INITIAL_ADMIN_PASSWORD`. Configure uma senha forte antes da primeira inicialização; não há senha padrão.
 
 ## Cadastrar e manter produtos
 
