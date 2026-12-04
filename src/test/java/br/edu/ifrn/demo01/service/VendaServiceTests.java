@@ -6,13 +6,20 @@ import br.edu.ifrn.demo01.dto.VendaResponseDTO;
 import br.edu.ifrn.demo01.exception.RegraNegocioException;
 import br.edu.ifrn.demo01.model.Item;
 import br.edu.ifrn.demo01.model.Venda;
+import br.edu.ifrn.demo01.pattern.factory.DtoFactory;
+import br.edu.ifrn.demo01.pattern.factory.NotificadorEstoque;
+import br.edu.ifrn.demo01.pattern.factory.NotificadorFactory;
 import br.edu.ifrn.demo01.repository.ClienteRepository;
 import br.edu.ifrn.demo01.repository.ItemRepository;
 import br.edu.ifrn.demo01.repository.VendaRepository;
+import br.edu.ifrn.demo01.pattern.strategy.DescontoStrategy;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -40,8 +47,31 @@ class VendaServiceTests {
     @Mock
     private ClienteRepository clienteRepository;
 
-    @InjectMocks
+    private ItemService itemService;
+
+    @Mock
+    private DescontoStrategy descontoStrategy;
+
+    @Mock
+    private NotificadorFactory notificadorFactory;
+
+    @Mock
+    private NotificadorEstoque notificadorEstoque;
+
     private VendaService vendaService;
+
+    @BeforeEach
+    void configurarServicos() {
+        itemService = new ItemService(itemRepository);
+        vendaService = new VendaService(
+                vendaRepository,
+                itemRepository,
+                clienteRepository,
+                itemService,
+                descontoStrategy,
+                notificadorFactory
+        );
+    }
 
     @Test
     void registrarVendaComQuantidadeAcimaDoEstoqueNaoAlteraEstoqueNemPersisteVenda() {
@@ -60,6 +90,8 @@ class VendaServiceTests {
     void registrarVendaAbateEstoqueECancelarRestauraUmaUnicaVez() {
         Item item = itemComEstoque(5);
         when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
         when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> {
             Venda venda = invocation.getArgument(0);
             venda.setId(10L);
@@ -70,7 +102,12 @@ class VendaServiceTests {
 
         assertEquals(10L, registrada.id());
         assertEquals("REALIZADA", registrada.status());
+        assertEquals(new BigDecimal("25.00"), registrada.valorTotal());
+        assertEquals(BigDecimal.ZERO, registrada.desconto());
+        assertEquals(new BigDecimal("25.00"), registrada.valorTotalComDesconto());
+        assertEquals("NAO_INFORMADO", registrada.formaPagamento());
         assertEquals(3, item.getQtdEstoque());
+        verify(notificadorEstoque).enviarAlerta("Produto de teste", 3);
 
         ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
         verify(vendaRepository).save(vendaCaptor.capture());
@@ -83,6 +120,73 @@ class VendaServiceTests {
         assertThrows(RegraNegocioException.class, () -> vendaService.cancelarVenda(registrada.id()));
         assertEquals(5, item.getQtdEstoque());
         verify(itemRepository, times(2)).save(item);
+    }
+
+    @Test
+    void registrarVendaAplicaDescontoVipEPersisteValorLiquido() {
+        Item item = itemComEstoque(10);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoStrategy.calcularDesconto(new BigDecimal("112.50")))
+                .thenReturn(new BigDecimal("11.25"));
+        when(notificadorFactory.criarNotificador()).thenReturn(notificadorEstoque);
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VendaResponseDTO registrada = vendaService.registrarVenda(vendaRequest(9), null);
+
+        ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+        verify(vendaRepository).save(vendaCaptor.capture());
+        assertEquals(new BigDecimal("101.25"), vendaCaptor.getValue().getValorTotal());
+        assertEquals(new BigDecimal("11.25"), vendaCaptor.getValue().getDesconto());
+        assertEquals(new BigDecimal("112.50"), registrada.valorTotal());
+        assertEquals(new BigDecimal("11.25"), registrada.desconto());
+        assertEquals(new BigDecimal("101.25"), registrada.valorTotalComDesconto());
+        verify(notificadorEstoque).enviarAlerta("Produto de teste", 1);
+    }
+
+    @Test
+    void registrarVendaPersisteFormaDePagamentoInformada() {
+        Item item = itemComEstoque(10);
+        when(itemRepository.findById(1L)).thenReturn(Optional.of(item));
+        when(descontoStrategy.calcularDesconto(any(BigDecimal.class))).thenReturn(BigDecimal.ZERO);
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VendaRequestDTO dto = new VendaRequestDTO(
+                null,
+                "PIX",
+                List.of(new ItemVendaRequestDTO(1L, 1)));
+
+        VendaResponseDTO registrada = vendaService.registrarVenda(dto, null);
+
+        ArgumentCaptor<Venda> vendaCaptor = ArgumentCaptor.forClass(Venda.class);
+        verify(vendaRepository).save(vendaCaptor.capture());
+        assertEquals("PIX", vendaCaptor.getValue().getFormaPagamento());
+        assertEquals("PIX", registrada.formaPagamento());
+    }
+
+    @Test
+    void respostaDeVendaLegadaSemFormaDePagamentoUsaValorPadrao() {
+        Venda vendaLegada = new Venda();
+        vendaLegada.setFormaPagamento(null);
+
+        assertEquals("NAO_INFORMADO", DtoFactory.criarVendaResponse(vendaLegada).formaPagamento());
+    }
+
+    @Test
+    void listarTodasRetornaPaginaOrdenadaPorIdDecrescente() {
+        Venda venda = new Venda();
+        venda.setId(7L);
+        venda.setStatus("REALIZADA");
+        venda.setValorTotal(new BigDecimal("25.00"));
+        var pageable = PageRequest.of(0, 10, Sort.by("id").descending());
+        when(vendaRepository.findAllComClienteEVendedor(pageable))
+                .thenReturn(new PageImpl<>(List.of(venda), pageable, 11));
+
+        var resultado = vendaService.listarTodas(0, 10);
+
+        assertEquals(11, resultado.getTotalElements());
+        assertEquals(2, resultado.getTotalPages());
+        assertEquals(7L, resultado.getContent().get(0).id());
+        verify(vendaRepository).findAllComClienteEVendedor(pageable);
     }
 
     private Item itemComEstoque(int quantidade) {
@@ -98,6 +202,6 @@ class VendaServiceTests {
     }
 
     private VendaRequestDTO vendaRequest(int quantidade) {
-        return new VendaRequestDTO(null, List.of(new ItemVendaRequestDTO(1L, quantidade)));
+        return new VendaRequestDTO(null, null, List.of(new ItemVendaRequestDTO(1L, quantidade)));
     }
 }

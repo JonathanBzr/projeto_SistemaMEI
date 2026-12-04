@@ -58,6 +58,35 @@ frontend/                          Cópia dos arquivos da interface
 Docs/                              Documentação técnica e de produto
 ```
 
+## Guia de Apresentação do Código
+
+### Papel das camadas
+
+- **Controller:** recebe requisições HTTP, usa DTOs e `@Valid` para validar os dados, verifica autorização e chama o Service. Não contém as regras principais do negócio.
+- **DTO:** define o contrato da API de entrada e saída. Evita expor diretamente entidades JPA e protege a apresentação de detalhes internos do banco.
+- **Service:** concentra as regras de negócio, orquestra os repositories e marca operações transacionais com `@Transactional`. É a camada consultada pelo Controller.
+- **Repository:** interface Spring Data JPA que realiza consultas e persistência das entidades por meio de métodos derivados e consultas declaradas.
+- **Model:** representa as entidades JPA, seus relacionamentos e, quando necessário, operações simples do domínio.
+- **Security:** `SecurityFilter` e `JwtService` autenticam as requisições; `SecurityConfig` define as regras de acesso às rotas.
+
+### Funções importantes
+
+- **`ClienteService.criar`:** verifica se o CPF/CNPJ já existe e, em caso negativo, cria e salva o cliente. Erros de regra usam `RegraNegocioException`.
+- **`VendaService.registrarVenda`:** valida cliente e itens, verifica estoque, calcula subtotais e total, abate o estoque e persiste a venda em uma transação.
+- **`VendaService.cancelarVenda`:** busca a venda, impede novo cancelamento, devolve o estoque dos itens e altera o status para `CANCELADA`.
+- **`SecurityFilter`:** lê o cabeçalho `Authorization: Bearer ...`, valida o JWT, encontra o usuário e restaura sua autenticação e perfil no `SecurityContext` da requisição.
+
+### Fluxo quando "Finalizar Venda" é clicado
+
+1. O JavaScript monta o `VendaRequestDTO` com cliente, itens e quantidades.
+2. O frontend envia `POST /api/vendas` com o token JWT no cabeçalho `Authorization`.
+3. O `SecurityFilter` valida o token e define o usuário autenticado.
+4. O `VendaController` valida o DTO e delega a operação ao `VendaService`.
+5. O `VendaService` confirma estoque e cliente, calcula valores e executa a baixa do estoque e a gravação da venda. O `@Transactional` mantém essas alterações consistentes.
+6. Os repositories acessam o banco por JPA.
+7. O service converte a entidade em `VendaResponseDTO`, e o controller devolve `201 Created` ao frontend.
+8. Se houver erro de estoque, cliente ou cancelamento inválido, `RegraNegocioException` é tratada centralmente e o frontend mostra uma mensagem de erro.
+
 ## Atenção às credenciais
 
 As credenciais OAuth2 e de banco devem ser fornecidas por variáveis de ambiente. Se credenciais reais tiverem sido commitadas anteriormente, remova-as do histórico apropriado e revogue/rotacione-as no provedor correspondente.

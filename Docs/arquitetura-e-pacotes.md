@@ -13,7 +13,7 @@ Este documento descreve a arquitetura detalhada do **Sistema MEI**, apresentando
 
 * **`SecurityConfig`**:
   * Configura a cadeia de filtros de segurança (`SecurityFilterChain`).
-  * Libera rotas públicas: `/api/auth/**`, `/h2-console/**` e Swagger.
+  * Restringe a API a JWT, separa a sessão transitória OAuth2 e nega rotas não mapeadas.
   * Exige autenticação JWT para todos os demais endpoints em `/api/**`.
   * Desabilita CSRF para APIs stateless e configura política de sessão `STATELESS`.
 * **`JwtTokenProvider` / `JwtUtil`**:

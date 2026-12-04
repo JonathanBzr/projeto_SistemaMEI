@@ -16,20 +16,25 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.util.UUID;
 
+/**
+ * Conclui o fluxo de sucesso do login OAuth2/OIDC do Google: obtém os atributos
+ * fornecidos pelo provedor, localiza ou cria o usuário local e emite um código temporário
+ * de uso único. O frontend troca esse código por um JWT sem expor o token na URL.
+ */
 @Component
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final UsuarioRepository usuarioRepository;
-    private final JwtService jwtService;
+    private final OAuth2LoginCodeService loginCodeService;
     private final ObjectProvider<PasswordEncoder> passwordEncoderProvider;
 
     public OAuth2SuccessHandler(
             UsuarioRepository usuarioRepository,
-            JwtService jwtService,
+            OAuth2LoginCodeService loginCodeService,
             ObjectProvider<PasswordEncoder> passwordEncoderProvider
     ) {
         this.usuarioRepository = usuarioRepository;
-        this.jwtService = jwtService;
+        this.loginCodeService = loginCodeService;
         this.passwordEncoderProvider = passwordEncoderProvider;
     }
 
@@ -39,6 +44,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             HttpServletResponse response,
             Authentication authentication
     ) throws IOException, ServletException {
+        // O provedor precisa entregar um principal OAuth2 e um e-mail para vincular a conta local.
         if (!(authentication.getPrincipal() instanceof OAuth2User oauth2User)) {
                 throw new ServletException("Google authentication did not return an OAuth2 user.");
         }
@@ -50,12 +56,16 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseGet(() -> criarUsuario(oauth2User, email));
-        String token = jwtService.gerarToken(usuario.getEmail(), usuario.getRole());
+        String code = loginCodeService.issue(usuario.getEmail());
 
-        response.sendRedirect(request.getContextPath() + "/index.html?token=" + token);
+        // Fragmentos não são enviados em requisições HTTP nem incluídos nos access logs do servidor.
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("Referrer-Policy", "no-referrer");
+        response.sendRedirect(request.getContextPath() + "/index.html#oauth_code=" + code);
     }
 
     private Usuario criarUsuario(OAuth2User oauth2User, String email) {
+        // Contas criadas por OAuth2 começam como vendedor e recebem senha aleatória armazenada em hash.
         String nome = oauth2User.getAttribute("name");
         Usuario usuario = new Usuario();
         usuario.setEmail(email);

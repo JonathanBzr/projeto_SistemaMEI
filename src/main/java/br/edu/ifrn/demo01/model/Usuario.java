@@ -2,23 +2,31 @@ package br.edu.ifrn.demo01.model;
 
 import jakarta.persistence.*;
 
+/**
+ * Entidade JPA que representa um usuário e é persistida na tabela {@code tb_usuario}.
+ * O Spring Data JPA usa os mapeamentos abaixo para relacionar os campos Java às colunas.
+ */
 @Entity
+// Define explicitamente o nome da tabela correspondente no banco de dados.
 @Table(name = "tb_usuario")
 public class Usuario {
 
+    // Chave primária; o banco gera o identificador ao inserir um novo usuário.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    // Restringe a coluna para não nula e impede e-mails duplicados.
+    @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String senha;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String nome;
 
+    // O perfil é armazenado como texto, facilitando a leitura do valor no banco.
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(32) default 'ROLE_VENDEDOR'")
     private Role role = Role.ROLE_VENDEDOR;

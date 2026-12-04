@@ -2,7 +2,7 @@
 
 ## PostgreSQL
 
-Os profiles `dev` e `prod` utilizam PostgreSQL. O profile `dev` usa por padrão `jdbc:postgresql://127.0.0.1:5432/sistema_mei`, usuário `postgres` e senha vazia, que pode ser sobrescrita por variáveis de ambiente. O profile `prod` exige URL, usuário e senha externos. O schema é atualizado pelo Hibernate com `ddl-auto=update`.
+Os profiles `dev` e `prod` utilizam PostgreSQL. O profile `dev` usa por padrão `jdbc:postgresql://127.0.0.1:5432/sistema_mei` e usuário `postgres`, mas exige senha via ambiente. O profile `prod` exige URL, usuário e senha externos. Em desenvolvimento, Hibernate usa `ddl-auto=update`; em produção usa `validate`, então as migrações do schema devem ser aplicadas antes de iniciar a aplicação.
 
 | Variável | Uso |
 |---|---|
@@ -30,7 +30,7 @@ $env:GOOGLE_CLIENT_SECRET = "<client-secret>"
 
 Configure no cliente OAuth do Google o redirect URI local `http://localhost:8080/login/oauth2/code/google` e os URIs correspondentes aos ambientes implantados. O profile de teste usa credenciais fictícias isoladas.
 
-`JWT_SECRET` configura a chave usada para assinar os tokens em ambientes persistentes. O código atual ainda possui um valor padrão em `JwtService`; substitua por segredo forte e exclusivo em ambientes não descartáveis. Não comite, imprima ou inclua credenciais reais em exemplos ou logs. Se uma credencial tiver sido exposta em histórico versionado, revogue-a e gere outra.
+`JWT_SECRET` é obrigatório em todos os ambientes e deve conter pelo menos 32 bytes aleatórios. `INITIAL_ADMIN_PASSWORD` é obrigatório somente ao inicializar um banco sem usuários; o inicializador falha explicitamente sem essa variável. Não comite, imprima ou inclua credenciais reais em exemplos ou logs. Se uma credencial tiver sido exposta anteriormente, revogue-a e gere outra.
 
 ## Profiles
 
@@ -46,4 +46,4 @@ O script SQL é um artefato legado e não representa integralmente o modelo JPA 
 
 ## Usuário inicial
 
-`DataInitializer` cria o usuário MEI `admin@mei.local` com senha inicial `admin123` quando o banco não contém usuários. Esse usuário serve para inicialização local; não use credenciais padrão em ambiente público. O script SQL legado contém outro seed, independente do inicializador, e não deve ser executado junto sem avaliar os efeitos.
+`DataInitializer` cria o usuário MEI inicial usando `INITIAL_ADMIN_EMAIL` (padrão `admin@mei.local`) e `INITIAL_ADMIN_PASSWORD`. Forneça uma senha forte e única por ambiente. O script SQL legado contém outro seed, independente do inicializador, e não deve ser executado junto sem avaliar os efeitos.

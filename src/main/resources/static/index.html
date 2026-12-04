@@ -60,7 +60,7 @@
       <div class="field">
         <label for="reg-senha">Senha</label>
         <div class="input-icon-wrap">
-          <input type="password" id="reg-senha" placeholder="Mínimo 6 caracteres" required autocomplete="new-password" />
+          <input type="password" id="reg-senha" placeholder="Mínimo 12 caracteres" minlength="12" required autocomplete="new-password" />
           <button type="button" class="toggle-pw" onclick="togglePassword('reg-senha', this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
         </div>
       </div>
@@ -82,15 +82,21 @@
   <script src="api.js"></script>
   <script src="auth.js"></script>
   <script>
-    const queryParams = new URLSearchParams(window.location.search);
-    if (queryParams.has('token')) {
-      const token = queryParams.get('token');
-      window.history.replaceState({}, document.title, window.location.pathname);
-      if (token) {
-        saveSession({ token });
-        window.location.replace('dashboard.html');
-      }
-    } else if (localStorage.getItem('mei_token')) {
+    const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+    const oauthCode = fragmentParams.get('oauth_code');
+    if (oauthCode) {
+      // Remove o código da barra de endereço antes de fazer a troca por um JWT.
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      (async () => {
+        try {
+          const tokenData = await api('POST', '/api/auth/oauth2/exchange', { code: oauthCode });
+          saveSession(tokenData);
+          window.location.replace('dashboard.html');
+        } catch (error) {
+          showFieldError('login-error', error);
+        }
+      })();
+    } else if (sessionStorage.getItem('mei_token')) {
       window.location.replace('dashboard.html');
     }
 

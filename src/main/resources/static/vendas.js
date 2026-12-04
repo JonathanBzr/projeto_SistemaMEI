@@ -10,8 +10,8 @@ let _cart          = [];   // [ { item, quantidade } ]
 let _clienteSel    = null; // cliente selecionado
 let _pdvInitialized = false;
 
-async function initPdv() {
-  if (_pdvInitialized) { renderPdvGrid(_pdvItens); return; }
+async function initPdv(forceRefresh = false) {
+  if (_pdvInitialized && !forceRefresh) { renderPdvGrid(_pdvItens); return; }
   _pdvInitialized = true;
 
   document.getElementById('pdv-product-grid').innerHTML =
@@ -19,10 +19,27 @@ async function initPdv() {
 
   try {
     _pdvItens = await api('GET', '/api/itens');
-    renderPdvGrid(_pdvItens);
+    const query = document.getElementById('pdv-grid-search').value;
+    if (query) filterPdvGrid(query);
+    else renderPdvGrid(_pdvItens);
   } catch (err) {
     document.getElementById('pdv-product-grid').innerHTML =
       `<div class="empty-state"><span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><p>${formatApiError(err)}</p></div>`;
+  }
+}
+
+async function sincronizarProdutos(event) {
+  event.preventDefault();
+  const button = document.getElementById('btn-sync-products');
+  const icon = document.getElementById('sync-products-icon');
+  button.disabled = true;
+  icon.classList.add('spin');
+
+  try {
+    await initPdv(true);
+  } finally {
+    button.disabled = false;
+    icon.classList.remove('spin');
   }
 }
 
@@ -246,22 +263,99 @@ function renderCart() {
 }
 
 /* ---- Finalizar venda ---- */
-async function finalizarVenda() {
+let _totalPagamento = 0;
+
+function finalizarVenda() {
   if (_cart.length === 0) return;
 
-  const btn = document.getElementById('btn-finalizar-venda');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processando...';
+  _totalPagamento = _cart.reduce((total, entry) =>
+    total + entry.quantidade * Math.round(entry.item.precoVenda * 100), 0
+  ) / 100;
+  document.getElementById('pagamento-total-valor').textContent = moeda(_totalPagamento);
+  document.querySelectorAll('input[name="forma-pagamento"]').forEach(input => {
+    input.checked = false;
+  });
+  document.getElementById('valor-pago').value = '';
+  document.getElementById('pagamento-dinheiro').classList.add('hidden');
+  document.getElementById('pagamento-troco-valor').textContent = moeda(0);
+  document.getElementById('pagamento-troco-valor').parentElement.classList.remove('insuficiente');
+  document.getElementById('btn-confirmar-pagamento').disabled = true;
+  const modal = document.getElementById('modal-pagamento');
+  modal.classList.remove('hidden');
+  modal.setAttribute('aria-hidden', 'false');
+}
 
+function selecionarFormaPagamento() {
+  const formaPagamento = document.querySelector('input[name="forma-pagamento"]:checked')?.value;
+  const campoDinheiro = document.getElementById('pagamento-dinheiro');
+  const valorPago = document.getElementById('valor-pago');
+  const troco = document.getElementById('pagamento-troco-valor');
+  const confirmar = document.getElementById('btn-confirmar-pagamento');
+
+  campoDinheiro.classList.toggle('hidden', formaPagamento !== 'DINHEIRO');
+  troco.textContent = moeda(0);
+  troco.parentElement.classList.remove('insuficiente');
+  confirmar.disabled = !formaPagamento;
+  if (formaPagamento === 'DINHEIRO') {
+    valorPago.value = '';
+    atualizarTroco();
+    valorPago.focus();
+  }
+}
+
+function atualizarTroco() {
+  const valorPago = Number(document.getElementById('valor-pago').value);
+  const troco = document.getElementById('pagamento-troco-valor');
+  const confirmar = document.getElementById('btn-confirmar-pagamento');
+  const suficiente = Number.isFinite(valorPago) &&
+    Math.round(valorPago * 100) >= Math.round(_totalPagamento * 100);
+
+  if (!document.getElementById('valor-pago').value || !suficiente) {
+    troco.textContent = 'Valor insuficiente';
+    troco.parentElement.classList.add('insuficiente');
+    confirmar.disabled = true;
+    return;
+  }
+
+  troco.textContent = moeda(
+    (Math.round(valorPago * 100) - Math.round(_totalPagamento * 100)) / 100
+  );
+  troco.parentElement.classList.remove('insuficiente');
+  confirmar.disabled = false;
+}
+
+function cancelarPagamento() {
+  const modal = document.getElementById('modal-pagamento');
+  if (document.getElementById('btn-confirmar-pagamento').dataset.processando === 'true') return;
+  modal.classList.add('hidden');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+async function confirmarPagamento() {
+  if (_cart.length === 0) return;
+  const formaPagamento = document.querySelector('input[name="forma-pagamento"]:checked')?.value;
+  if (!formaPagamento) return;
+
+  const btn = document.getElementById('btn-confirmar-pagamento');
+  if (formaPagamento === 'DINHEIRO' &&
+      Math.round(Number(document.getElementById('valor-pago').value) * 100) <
+        Math.round(_totalPagamento * 100)) return;
+
+  btn.disabled = true;
+  btn.dataset.processando = 'true';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processando...';
   const body = {
     clienteId: document.getElementById('pdv-cliente-id').value
       ? Number(document.getElementById('pdv-cliente-id').value)
       : null,
+    formaPagamento,
     itens: _cart.map(c => ({ itemId: c.item.id, quantidade: c.quantidade })),
   };
 
   try {
     const venda = await api('POST', '/api/vendas', body);
+    btn.dataset.processando = 'false';
+    cancelarPagamento();
     _cart = [];
     _clienteSel = null;
     _pdvInitialized = false; // força recarregar estoque
@@ -272,11 +366,17 @@ async function finalizarVenda() {
     initPdv();
   } catch (err) {
     showToast(formatApiError(err), 'error');
-    btn.disabled = false;
   } finally {
-    btn.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Finalizar venda';
+    btn.dataset.processando = 'false';
+    btn.innerHTML = '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Confirmar Pagamento';
+    btn.disabled = formaPagamento === 'DINHEIRO'
+      ? Math.round(Number(document.getElementById('valor-pago').value) * 100) <
+        Math.round(_totalPagamento * 100)
+      : false;
   }
 }
+
+document.getElementById('valor-pago').addEventListener('input', atualizarTroco);
 
 /* ===================== HISTÓRICO DE VENDAS ===================== */
 
@@ -288,7 +388,7 @@ async function loadVendas() {
   wrap.innerHTML = '<div class="loading-state">Carregando vendas...</div>';
 
   try {
-    const role = localStorage.getItem('mei_role');
+    const role = sessionStorage.getItem('mei_role');
     const endpoint = role === 'ROLE_MEI' ? '/api/vendas' : '/api/vendas/minhas';
     _todasVendas = await api('GET', endpoint);
     applyVendasFilter();
@@ -368,7 +468,7 @@ async function abrirDetalheVenda(id) {
 
   // Apenas o MEI pode cancelar vendas.
   const btnCancelar = document.getElementById('btn-cancelar-venda');
-  const isMei = localStorage.getItem('mei_role') === 'ROLE_MEI';
+  const isMei = sessionStorage.getItem('mei_role') === 'ROLE_MEI';
   btnCancelar.classList.toggle('hidden', !isMei || venda.status !== 'REALIZADA');
 
   openModal('modal-venda-detalhe');
@@ -376,7 +476,7 @@ async function abrirDetalheVenda(id) {
 
 async function cancelarVendaAtual() {
   if (!_vendaAtual) return;
-  if (localStorage.getItem('mei_role') !== 'ROLE_MEI') return;
+  if (sessionStorage.getItem('mei_role') !== 'ROLE_MEI') return;
   if (!window.confirm(`Cancelar a Venda #${_vendaAtual.id}?\n\nO estoque dos produtos será restaurado automaticamente.`)) return;
 
   try {

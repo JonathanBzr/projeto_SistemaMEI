@@ -67,7 +67,7 @@ class ValidationTests {
     void registroRejeitaNomeVazioComErroEstruturado() throws Exception {
         mockMvc.perform(post("/api/auth/registrar")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nome\":\"\",\"email\":\"novo@example.test\",\"senha\":\"senha123\"}"))
+                        .content("{\"nome\":\"\",\"email\":\"novo@example.test\",\"senha\":\"senha-segura-123\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalhes[0].campo").value("nome"))
                 .andExpect(jsonPath("$.detalhes[0].mensagem").isNotEmpty());

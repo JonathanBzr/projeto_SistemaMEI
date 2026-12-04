@@ -553,7 +553,7 @@ Rotas públicas incluem, conforme configuração do projeto:
 
 ```text
 /api/auth/**
-/h2-console/**
+O console H2 permanece desabilitado e bloqueado fora do profile de testes.
 Swagger
 ```
 
